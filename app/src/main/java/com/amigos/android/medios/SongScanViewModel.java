@@ -92,7 +92,6 @@ public class SongScanViewModel extends AndroidViewModel {
             }
         }
 
-        // Titles are unique, so remove songs first in case one was moved to another folder
         if (!missing.isEmpty()) {
             resolver.delete(MediosEntry.CONTENT_URI,
                     MediosEntry._ID + " IN (" + TextUtils.join(",", missing.values()) + ")", null);
