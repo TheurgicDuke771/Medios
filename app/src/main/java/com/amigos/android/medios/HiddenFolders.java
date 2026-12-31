@@ -2,7 +2,9 @@ package com.amigos.android.medios;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Environment;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -22,8 +24,12 @@ final class HiddenFolders {
     private HiddenFolders() {}
 
     static Set<String> load(Context context) {
+        // Other apps keep their media in the Android folder, such as audio received in WhatsApp.
+        // Most of it isn't music, so it is hidden until someone switches it on.
+        Set<String> atFirst = Collections.singleton(
+                new File(Environment.getExternalStorageDirectory(), "Android").getPath());
         // The returned set must not be changed, so copy it
-        return new HashSet<>(getPreferences(context).getStringSet(KEY_HIDDEN, Collections.emptySet()));
+        return new HashSet<>(getPreferences(context).getStringSet(KEY_HIDDEN, atFirst));
     }
 
     static void save(Context context, Set<String> hidden) {

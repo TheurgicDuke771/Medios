@@ -58,6 +58,7 @@ public class SongScanViewModel extends AndroidViewModel {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     /** The hidden folders at the last scan, or null before the first one. */
     private Set<String> hiddenFolders;
+    private volatile boolean hasHiddenSongs;
 
     public SongScanViewModel(@NonNull Application application) {
         super(application);
@@ -66,6 +67,11 @@ public class SongScanViewModel extends AndroidViewModel {
     /** The number of songs on the phone, once the scan is done. */
     LiveData<Integer> getSongCount() {
         return songCount;
+    }
+
+    /** Whether the last scan left out songs because of the folders they are in. */
+    boolean hasHiddenSongs() {
+        return hasHiddenSongs;
     }
 
     /**
@@ -93,6 +99,7 @@ public class SongScanViewModel extends AndroidViewModel {
         List<ContentValues> added = new ArrayList<>();
         // Used to list a song once if it is saved in several folders
         Set<List<String>> found = new HashSet<>();
+        boolean foundHidden = false;
 
         List<String> projection = new ArrayList<>(Arrays.asList(
                 MediaStore.Audio.Media.DATA,
@@ -116,6 +123,7 @@ public class SongScanViewModel extends AndroidViewModel {
             }
             while (cursor.moveToNext()) {
                 if (HiddenFolders.isHidden(hidden, new File(cursor.getString(0)).getParent())) {
+                    foundHidden = true;
                     continue;
                 }
                 // Different songs may share a title and artist, but not the exact length and size too
@@ -146,6 +154,7 @@ public class SongScanViewModel extends AndroidViewModel {
         if (!added.isEmpty()) {
             resolver.bulkInsert(MediosEntry.CONTENT_URI, added.toArray(new ContentValues[0]));
         }
+        hasHiddenSongs = foundHidden;
         songCount.postValue(found.size());
     }
 

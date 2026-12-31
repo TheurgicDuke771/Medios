@@ -4,8 +4,17 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="12dp">
+    android:paddingHorizontal="@dimen/folder_margin"
+    android:paddingVertical="8dp">
+
+    <!--Points up when the folder is open-->
+    <ImageView
+        android:id="@+id/folderArrow"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginEnd="8dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_expand" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -32,11 +41,12 @@
             android:textColor="@color/textColorSecondary" />
     </LinearLayout>
 
-    <!--Tapping anywhere on the row changes it-->
+    <!--Not focusable, as the row could not be tapped otherwise-->
     <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/folderSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:clickable="false"
+        android:minWidth="48dp"
+        android:minHeight="48dp"
         android:focusable="false" />
 </LinearLayout>

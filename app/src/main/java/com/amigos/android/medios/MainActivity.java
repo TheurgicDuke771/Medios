@@ -77,8 +77,8 @@ public class MainActivity extends AppCompatActivity {
         if (!granted) {
             messageView.setText(R.string.permission_needed);
         } else {
-            messageView.setText(HiddenFolders.load(this).isEmpty()
-                    ? R.string.no_songs : R.string.no_songs_in_folders);
+            messageView.setText(songScan.hasHiddenSongs()
+                    ? R.string.no_songs_in_folders : R.string.no_songs);
         }
         messageView.setClickable(!granted);
         messageView.setVisibility(!granted || noSongs ? View.VISIBLE : View.GONE);
