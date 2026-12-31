@@ -59,7 +59,7 @@ public class PlaybackService extends MediaSessionService {
         PendingIntent openPlayer = PendingIntent.getActivity(this, 0,
                 new Intent(this, com.amigos.android.medios.Player.class),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        mediaSession = new MediaSession.Builder(this, player)
+        mediaSession = new MediaSession.Builder(this, new ConvertedSongPlayer(player))
                 .setSessionActivity(openPlayer)
                 .setCallback(new SessionCallback())
                 .build();
@@ -68,18 +68,37 @@ public class PlaybackService extends MediaSessionService {
     /** Turns an address from {@link EmbyMusicSource} into the real one. Leaves others as they are. */
     @OptIn(markerClass = UnstableApi.class)
     private DataSpec findServerSong(DataSpec song) throws IOException {
-        if (!EmbyMusicSource.SCHEME.equals(song.uri.getScheme())) {
-            return song;
-        }
         EmbyServer server = EmbyServer.load(this);
+        if (!EmbyMusicSource.SCHEME.equals(song.uri.getScheme())) {
+            // The pieces of a converted song already have their real address
+            return server != null && song.uri.toString().startsWith(server.url + "/")
+                    ? withToken(song, server) : song;
+        }
         if (server == null || !server.id.equals(song.uri.getAuthority())) {
             throw new IOException("Not signed in to the server of this song");
         }
         ServerAddress.checkSecure(server.url);
-        return song
-                .withUri(Uri.parse(EmbyClient.getStreamUrl(server, song.uri.getLastPathSegment())))
-                .withAdditionalHeaders(
-                        Collections.singletonMap(EmbyClient.TOKEN_HEADER, server.token));
+        String id = song.uri.getPathSegments().get(0);
+        String url = EmbyMusicSource.isConverted(song.uri)
+                ? EmbyClient.getConvertedUrl(server, id) : EmbyClient.getStreamUrl(server, id);
+        return withToken(song.withUri(Uri.parse(url)), server);
+    }
+
+    @OptIn(markerClass = UnstableApi.class)
+    private static DataSpec withToken(DataSpec song, EmbyServer server) {
+        return song.withAdditionalHeaders(
+                Collections.singletonMap(EmbyClient.TOKEN_HEADER, server.token));
+    }
+
+    private static MediaItem toPlayable(MediaItem item) {
+        Uri uri = item.requestMetadata.mediaUri;
+        MediaItem.Builder playable = item.buildUpon().setUri(uri);
+        if (uri != null && EmbyMusicSource.isConverted(uri) && EmbyMusicSource.getLength(uri) > 0) {
+            // The pieces add up to a little more than the song
+            playable.setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
+                    .setEndPositionMs(EmbyMusicSource.getLength(uri)).build());
+        }
+        return playable.build();
     }
 
     @Nullable
@@ -116,7 +135,7 @@ public class PlaybackService extends MediaSessionService {
                 @NonNull MediaSession.ControllerInfo controller, @NonNull List<MediaItem> mediaItems) {
             List<MediaItem> playable = new ArrayList<>(mediaItems.size());
             for (MediaItem item : mediaItems) {
-                playable.add(item.buildUpon().setUri(item.requestMetadata.mediaUri).build());
+                playable.add(toPlayable(item));
             }
             return Futures.immediateFuture(playable);
         }

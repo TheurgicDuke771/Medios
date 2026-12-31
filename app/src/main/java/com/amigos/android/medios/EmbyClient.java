@@ -19,6 +19,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.UUID;
 
 /** Talks to an Emby server. See https://dev.emby.media/reference/RestAPI.html */
@@ -29,7 +30,7 @@ final class EmbyClient {
     /** A large library doesn't fit in memory at once. */
     private static final int PAGE_SIZE = 1_000;
 
-    /** What Android can play. The server converts everything else to MP3. */
+    /** What Android can play. The server converts everything else. */
     private static final String PLAYABLE = "mp3,aac,m4a,m4b,flac,ogg,oga,opus,wav,webm,webma,mka";
 
     interface SongHandler {
@@ -91,6 +92,7 @@ final class EmbyClient {
         for (int start = 0; ; start += PAGE_SIZE) {
             JSONArray songs = request(server.url, "/Users/" + server.userId + "/Items"
                     + "?Recursive=true&IncludeItemTypes=Audio&SortBy=SortName&EnableUserData=false"
+                    + "&Fields=Container"
                     + "&StartIndex=" + start + "&Limit=" + PAGE_SIZE, server.token, null)
                     .getJSONArray("Items");
             for (int i = 0; i < songs.length(); i++) {
@@ -102,6 +104,28 @@ final class EmbyClient {
         }
     }
 
+    /** Whether the server has to convert a song from {@link #loadSongs}. */
+    static boolean needsConverting(JSONObject song) {
+        String format = song.optString("Container");
+        return !format.isEmpty() && !Arrays.asList(PLAYABLE.split(",")).contains(format);
+    }
+
+    /**
+     * The address of a converted song. It is a list of short pieces (HLS), which the server converts
+     * when they are needed. This makes it possible to skip to any part of the song.
+     */
+    static String getConvertedUrl(EmbyServer server, String songId) {
+        // The server keeps the pieces of each play session apart
+        String session = UUID.randomUUID().toString();
+        // After a jump of up to two minutes, Emby waits until it has converted everything in between.
+        // This takes much longer at a higher bit rate. MP3 is faster, but fails more often near the
+        // end, see ConvertedSongPlayer.
+        return server.url + "/Audio/" + songId + "/main.m3u8?DeviceId=" + session
+                + "&PlaySessionId=" + session
+                + "&AudioCodec=aac&AudioBitRate=256000&SegmentContainer=ts";
+    }
+
+    /** The address of the song as it is. */
     static String getStreamUrl(EmbyServer server, String songId) {
         return server.url + "/Audio/" + songId + "/universal?UserId=" + server.userId
                 + "&Container=" + PLAYABLE + "&AudioCodec=mp3&TranscodingContainer=mp3"

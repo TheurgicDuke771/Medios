@@ -25,6 +25,13 @@ class EmbyMusicSource implements MusicSource {
      * when it plays one, so that the song list has no access token and stays valid if it changes.
      */
     static final String SCHEME = "emby";
+    /**
+     * Converted songs are saved as emby://server ID/song ID/main.m3u8?length=milliseconds. The
+     * player recognizes the type by this name.
+     */
+    private static final String CONVERTED = "main.m3u8";
+    private static final String LENGTH = "length";
+    private static final int TICKS_PER_MS = 10_000;
 
     private final Context context;
     private final EmbyServer server;
@@ -53,12 +60,33 @@ class EmbyMusicSource implements MusicSource {
         return songs;
     }
 
+    static boolean isConverted(Uri song) {
+        return SCHEME.equals(song.getScheme()) && CONVERTED.equals(song.getLastPathSegment());
+    }
+
+    /** Returns the exact length of a converted song in milliseconds, or 0 if it is unknown. */
+    static long getLength(Uri convertedSong) {
+        String length = convertedSong.getQueryParameter(LENGTH);
+        return length == null ? 0 : Long.parseLong(length);
+    }
+
+    private Uri getUri(JSONObject song, String id) {
+        Uri.Builder uri = new Uri.Builder().scheme(SCHEME).authority(server.id).appendPath(id);
+        if (EmbyClient.needsConverting(song)) {
+            uri.appendPath(CONVERTED);
+            long length = song.optLong("RunTimeTicks") / TICKS_PER_MS;
+            if (length > 0) {
+                uri.appendQueryParameter(LENGTH, String.valueOf(length));
+            }
+        }
+        return uri.build();
+    }
+
     private ContentValues toContentValues(JSONObject song) throws JSONException {
         String id = song.getString("Id");
         String albumId = getText(song, "AlbumId");
         ContentValues values = new ContentValues();
-        values.put(MediosEntry.COLUMN_MUSIC_URI, new Uri.Builder().scheme(SCHEME)
-                .authority(server.id).appendPath(id).toString());
+        values.put(MediosEntry.COLUMN_MUSIC_URI, getUri(song, id).toString());
         values.put(MediosEntry.COLUMN_MUSIC_TITLE, song.optString("Name"));
         values.put(MediosEntry.COLUMN_MUSIC_ARTIST, getArtists(song));
         values.put(MediosEntry.COLUMN_MUSIC_ALBUM, getText(song, "Album"));
