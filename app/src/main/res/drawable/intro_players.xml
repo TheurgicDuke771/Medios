@@ -156,13 +156,13 @@
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
-        android:fillColor="#2F7FA6"
+        android:fillColor="#FF8A3D"
         android:pathData="M192,94C203,90 214,100 213,114C212,126 204,131 196,129C187,127 184,118 185,109C186,101 188,96 192,94z" />
     <path
-        android:fillColor="#25688A"
+        android:fillColor="#F4672A"
         android:pathData="M194,99C186,103 185,122 194,127C188,126 184,118 185,109C186,102 189,99 194,99z" />
     <path
-        android:fillColor="#25688A"
+        android:fillColor="#F4672A"
         android:pathData="M212,121a20,20 0,1 1,40 0a20,20 0,1 1,-40 0z" />
     <path
         android:pathData="M240,102L233,115"
