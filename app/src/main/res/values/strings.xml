@@ -18,6 +18,12 @@
         <item quantity="one">%d song</item>
         <item quantity="other">%d songs</item>
     </plurals>
+    <string name="choose_folders">Choose folders</string>
+    <string name="folders_description">Switch off a folder to hide its songs, and those in any folders inside it. Nothing is deleted.</string>
+    <!--For example: 12 songs · Download/Music-->
+    <string name="folder_details">%1$s · %2$s</string>
+    <string name="not_in_folder">Not in a folder</string>
+    <string name="no_songs_in_folders">No songs in the folders you chose</string>
     <string name="no_songs">No songs found</string>
     <string name="permission_needed">Medios needs access to your music. Tap to open settings.</string>
 

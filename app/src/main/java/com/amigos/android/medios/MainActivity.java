@@ -4,6 +4,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.TextView;
 
@@ -59,10 +61,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Runs on launch, after the permission dialog, and on return from the settings screen
+        // Runs on launch, after the permission dialog, and on return from the settings or folders
         if (AudioPermission.isGranted(this)) {
             songScan.start();
         }
+        invalidateOptionsMenu();
         updateMessage();
     }
 
@@ -71,10 +74,32 @@ public class MainActivity extends AppCompatActivity {
         boolean granted = AudioPermission.isGranted(this);
         Integer songCount = songScan.getSongCount().getValue();
         boolean noSongs = songCount != null && songCount == 0;
-        messageView.setText(granted ? R.string.no_songs : R.string.permission_needed);
+        if (!granted) {
+            messageView.setText(R.string.permission_needed);
+        } else {
+            messageView.setText(HiddenFolders.load(this).isEmpty()
+                    ? R.string.no_songs : R.string.no_songs_in_folders);
+        }
         messageView.setClickable(!granted);
         messageView.setVisibility(!granted || noSongs ? View.VISIBLE : View.GONE);
         pager.setVisibility(!granted || noSongs ? View.GONE : View.VISIBLE);
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.main, menu);
+        // The folders can't be found without access
+        menu.findItem(R.id.chooseFolders).setVisible(AudioPermission.isGranted(this));
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.chooseFolders) {
+            startActivity(new Intent(this, FoldersActivity.class));
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     private void openAppSettings() {
