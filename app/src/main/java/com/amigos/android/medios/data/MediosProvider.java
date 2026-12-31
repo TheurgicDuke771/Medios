@@ -166,7 +166,9 @@ public class MediosProvider extends ContentProvider {
         } finally {
             database.endTransaction();
         }
-        getContext().getContentResolver().notifyChange(uri, null);
+        if (added > 0) {
+            getContext().getContentResolver().notifyChange(uri, null);
+        }
         return added;
     }
 
@@ -185,8 +187,16 @@ public class MediosProvider extends ContentProvider {
     }
 
     @Override
-    public int delete(@NonNull Uri uri, @Nullable String s, @Nullable String[] strings) {
-        return 0;
+    public int delete(@NonNull Uri uri, @Nullable String selection, @Nullable String[] selectionArgs) {
+        if (sUriMatcher.match(uri) != MUSIC) {
+            throw new IllegalArgumentException("Deletion is not supported for " + uri);
+        }
+        int deleted = mDbHelper.getWritableDatabase()
+                .delete(MediosEntry.TABLE_NAME, selection, selectionArgs);
+        if (deleted > 0) {
+            getContext().getContentResolver().notifyChange(uri, null);
+        }
+        return deleted;
     }
 
     @Override
