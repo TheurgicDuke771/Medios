@@ -11,7 +11,6 @@ import android.provider.Settings;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ListView;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -25,9 +24,7 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
     private static final int MEDIOS_LOADER =0;
     MediosCursorAdapter mediosCursorAdapter;
     private SongScanViewModel songScan;
-    private TextView emptyView, scanText;
-    private View scanView;
-    private ProgressBar scanBar;
+    private TextView emptyView;
 
     // onResume() runs after the dialog closes and handles the result
     private final ActivityResultLauncher<String> permissionRequest = registerForActivityResult(
@@ -61,11 +58,9 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
             }
         });
 
-        scanView = findViewById(R.id.scanView);
-        scanText = findViewById(R.id.scanText);
-        scanBar = findViewById(R.id.scanBar);
         songScan = new ViewModelProvider(this).get(SongScanViewModel.class);
-        songScan.getProgress().observe(this, this::showScanProgress);
+        songScan.getSongCount().observe(this,
+                count -> emptyView.setText(count == 0 ? getString(R.string.no_songs) : null));
 
         //kickoff the loader
         getLoaderManager().initLoader(MEDIOS_LOADER, null, this);
@@ -86,19 +81,6 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
         } else {
             emptyView.setText(R.string.permission_needed);
         }
-    }
-
-    private void showScanProgress(SongScanViewModel.Progress progress) {
-        // Later scans usually find nothing new, so they only show up if there is something to add
-        boolean visible = progress.running && (progress.total > 0 || progress.songCount == 0);
-        scanView.setVisibility(visible ? View.VISIBLE : View.GONE);
-        scanText.setText(progress.total == 0
-                ? getString(R.string.scanning)
-                : getString(R.string.scanning_progress, progress.checked, progress.total));
-        scanBar.setIndeterminate(progress.total == 0);
-        scanBar.setMax(progress.total);
-        scanBar.setProgress(progress.checked);
-        emptyView.setText(progress.running || progress.songCount > 0 ? null : getString(R.string.no_songs));
     }
 
     private void openAppSettings() {
