@@ -33,9 +33,11 @@ public class SongScanViewModel extends AndroidViewModel {
     /**
      * Android doesn't count ringtones, notifications, alarms and recordings as music, based on the
      * folder they are in. Files it can't read have no duration, so they are left out too.
+     * It does count voice messages from WhatsApp and WhatsApp Business, so they are left out here.
      */
     private static final String IS_SONG = MediaStore.Audio.Media.IS_MUSIC + " != 0 AND "
-            + MediaStore.Audio.Media.DURATION + " >= " + MIN_DURATION_MS;
+            + MediaStore.Audio.Media.DURATION + " >= " + MIN_DURATION_MS + " AND "
+            + MediaStore.Audio.Media.DATA + " NOT LIKE '%/WhatsApp%Voice Notes/%'";
 
     private final MutableLiveData<Integer> songCount = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
