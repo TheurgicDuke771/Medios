@@ -147,6 +147,29 @@ public class MediosProvider extends ContentProvider {
         return ContentUris.withAppendedId(uri, id);
     }
 
+    /** Adds all the songs in one transaction, which is much faster than one at a time. */
+    @Override
+    public int bulkInsert(@NonNull Uri uri, @NonNull ContentValues[] songs) {
+        if (sUriMatcher.match(uri) != MUSIC) {
+            throw new IllegalArgumentException("Insertion is not supported for " + uri);
+        }
+        SQLiteDatabase database = mDbHelper.getWritableDatabase();
+        int added = 0;
+        database.beginTransaction();
+        try {
+            for (ContentValues song : songs) {
+                if (database.insert(MediosEntry.TABLE_NAME, null, song) != -1) {
+                    added++;
+                }
+            }
+            database.setTransactionSuccessful();
+        } finally {
+            database.endTransaction();
+        }
+        getContext().getContentResolver().notifyChange(uri, null);
+        return added;
+    }
+
     @Nullable
     @Override
     public String getType(@NonNull Uri uri) {
