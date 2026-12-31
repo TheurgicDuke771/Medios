@@ -45,8 +45,8 @@
     <string name="server_wrong_login">The user name or password is wrong.</string>
     <string name="server_insecure">This server is outside your home network, so its address has to start with https. Otherwise, others could see your password.</string>
 
-    <string name="intro_welcome_title">Do you love music?</string>
-    <string name="intro_welcome_description">Medios plays the songs on your phone.</string>
+    <string name="intro_welcome_title">Love music?</string>
+    <string name="intro_welcome_description">Medios brings your music together.</string>
     <string name="intro_welcome_button">Let\'s start</string>
     <string name="intro_permission_title">One quick thing</string>
     <string name="intro_permission_description">Medios needs access to your music to find your songs.</string>
