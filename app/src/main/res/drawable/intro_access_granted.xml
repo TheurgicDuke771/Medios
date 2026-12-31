@@ -9,7 +9,7 @@
         android:fillColor="#263238"
         android:pathData="M116,76h80a18,18 0,0 1,18 18v172a18,18 0,0 1,-18 18h-80a18,18 0,0 1,-18 -18v-172a18,18 0,0 1,18 -18z" />
     <path
-        android:fillColor="#80DEEA"
+        android:fillColor="#FFF8E1"
         android:pathData="M112,92h88a6,6 0,0 1,6 6v160a6,6 0,0 1,-6 6h-88a6,6 0,0 1,-6 -6v-160a6,6 0,0 1,6 -6z" />
     <path
         android:fillColor="#546E7A"
@@ -20,22 +20,58 @@
         android:strokeColor="#546E7A"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
-    <!-- Happy face -->
+    <!-- Now playing screen -->
     <path
-        android:pathData="M124,158a9,9 0,0 1,18 0M170,158a9,9 0,0 1,18 0"
+        android:fillColor="#5E35B1"
+        android:pathData="M126,102h60a6,6 0,0 1,6 6v60a6,6 0,0 1,-6 6h-60a6,6 0,0 1,-6 -6v-60a6,6 0,0 1,6 -6z" />
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M136,136a20,20 0,1 1,40 0a20,20 0,1 1,-40 0z" />
+    <path
+        android:fillColor="#FF7043"
+        android:pathData="M120,154C132,142 144,144 156,154C168,164 180,150 192,148V168a6,6 0,0 1,-6 6H126a6,6 0,0 1,-6 -6z" />
+    <path
+        android:pathData="M136,186H176"
         android:strokeWidth="5"
         android:strokeColor="#263238"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
+        android:pathData="M144,196H168"
+        android:strokeWidth="4"
+        android:strokeColor="#90A4AE"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M122,211H190"
+        android:strokeWidth="4"
+        android:strokeColor="#CFD8DC"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M122,211H152"
+        android:strokeWidth="4"
+        android:strokeColor="#009688"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#009688"
+        android:pathData="M147,211a5,5 0,1 1,10 0a5,5 0,1 1,-10 0z" />
+    <path
+        android:fillColor="#009688"
+        android:pathData="M141,239a15,15 0,1 1,30 0a15,15 0,1 1,-30 0z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M151,231L165,239L151,247z" />
+    <path
         android:fillColor="#263238"
-        android:pathData="M134,178H178a22,24 0,0 1,-44 0z" />
+        android:pathData="M133,232V246L122,239zM179,232V246L190,239z" />
     <path
-        android:fillColor="#FF7043"
-        android:pathData="M144,196a14,11 0,0 1,24 0a22,24 0,0 1,-24 0z" />
-    <path
-        android:fillColor="#F8BBD0"
-        android:pathData="M116,176a6,6 0,1 1,12 0a6,6 0,1 1,-12 0zM184,176a6,6 0,1 1,12 0a6,6 0,1 1,-12 0z" />
+        android:pathData="M121,233V245M191,233V245"
+        android:strokeWidth="2.5"
+        android:strokeColor="#263238"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
     <!-- Headphones -->
     <path
         android:pathData="M76,150V118a80,80 0,0 1,160 0V150"
