@@ -26,6 +26,8 @@ import java.util.List;
  * foreground service during playback and shows the notification and lock screen controls.
  */
 public class PlaybackService extends MediaSessionService {
+    private static final long SKIP_MS = 10_000;
+
     private MediaSession mediaSession;
 
     @Override
@@ -39,6 +41,8 @@ public class PlaybackService extends MediaSessionService {
                 .setAudioAttributes(music, /* handleAudioFocus= */ true)
                 .setHandleAudioBecomingNoisy(true)
                 .setWakeMode(C.WAKE_MODE_LOCAL)
+                .setSeekBackIncrementMs(SKIP_MS)
+                .setSeekForwardIncrementMs(SKIP_MS)
                 .build();
         player.setRepeatMode(Player.REPEAT_MODE_ALL);
 

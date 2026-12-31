@@ -98,6 +98,8 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         btPlay.setOnClickListener(this);
         btNxt.setOnClickListener(this);
         btPv.setOnClickListener(this);
+        findViewById(R.id.btBack).setOnClickListener(this);
+        findViewById(R.id.btForward).setOnClickListener(this);
 
         btNxt.setOnLongClickListener(this);
         btPv.setOnLongClickListener(this);
@@ -296,6 +298,10 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
             } else {
                 controller.play();
             }
+        } else if (id == R.id.btBack) {
+            controller.seekBack();
+        } else if (id == R.id.btForward) {
+            controller.seekForward();
         } else if (id == R.id.btNxt && !onLongClickSoNoClick) {
             controller.seekToNextMediaItem();
         } else if (id == R.id.btPv && !onLongClickSoNoClick) {
