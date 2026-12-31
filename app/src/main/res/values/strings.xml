@@ -4,12 +4,15 @@
     <string name="time2">Time</string>
     <string name="albumartdescription">Album Art</string>
     <string name="unknown_artist">Unknown Artist</string>
+    <string name="unknown_album">Unknown Album</string>
+    <string name="various_artists">Various Artists</string>
     <string name="song_name">Song Name</string>
     <string name="artist_name">Artist Name</string>
     <string name="skip_back">Back 10 seconds</string>
     <string name="skip_forward">Forward 10 seconds</string>
     <string name="playback_error">Can\'t play this song</string>
     <string name="tab_songs">Songs</string>
+    <string name="tab_albums">Albums</string>
     <string name="tab_artists">Artists</string>
     <plurals name="song_count">
         <item quantity="one">%d song</item>

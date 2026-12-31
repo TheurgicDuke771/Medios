@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--A record, for albums without a cover-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    <path
+        android:fillColor="@color/colorPrimaryLight"
+        android:pathData="M0,0h160v160h-160z" />
+    <path
+        android:fillColor="@color/colorPrimary"
+        android:pathData="M80,32a48,48 0 1,0 0,96a48,48 0 1,0 0,-96z" />
+    <path
+        android:pathData="M80,46a34,34 0 1,0 0,68a34,34 0 1,0 0,-68z"
+        android:strokeColor="@color/colorPrimaryDark"
+        android:strokeWidth="1.5" />
+    <path
+        android:fillColor="@color/colorPrimaryLight"
+        android:pathData="M80,62a18,18 0 1,0 0,36a18,18 0 1,0 0,-36z" />
+    <path
+        android:fillColor="@color/colorPrimaryDark"
+        android:pathData="M80,76a4,4 0 1,0 0,8a4,4 0 1,0 0,-8z" />
+</vector>

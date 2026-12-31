@@ -200,7 +200,7 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         };
         List<MediaItem> playlist = new ArrayList<>();
         try (Cursor cursor = getContentResolver().query(getIntent().getData(), projection,
-                null, null, MediosEntry.SORT_ORDER)) {
+                null, null, null)) {
             while (cursor.moveToNext()) {
                 Uri uri = Uri.fromFile(new File(cursor.getString(3)));
                 playlist.add(new MediaItem.Builder()

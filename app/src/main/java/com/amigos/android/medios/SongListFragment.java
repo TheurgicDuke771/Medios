@@ -16,7 +16,7 @@ import androidx.loader.content.Loader;
 
 import com.amigos.android.medios.data.MediosContract.MediosEntry;
 
-/** A list of songs: all of them, or only those of one artist. */
+/** A list of songs: all of them, or only those of one artist or album. */
 public class SongListFragment extends Fragment implements LoaderManager.LoaderCallbacks<Cursor> {
     private static final String ARG_SONGS = "songs";
 
@@ -26,7 +26,8 @@ public class SongListFragment extends Fragment implements LoaderManager.LoaderCa
         super(R.layout.fragment_list);
     }
 
-    /** @param songs {@link MediosEntry#CONTENT_URI} or {@link MediosEntry#songsByArtist} */
+    /** @param songs {@link MediosEntry#CONTENT_URI}, {@link MediosEntry#songsByArtist} or
+     *              {@link MediosEntry#songsByAlbum} */
     static SongListFragment newInstance(Uri songs) {
         Bundle arguments = new Bundle();
         arguments.putString(ARG_SONGS, songs.toString());
@@ -61,8 +62,7 @@ public class SongListFragment extends Fragment implements LoaderManager.LoaderCa
                 MediosEntry.COLUMN_MUSIC_TITLE,
                 MediosEntry.COLUMN_MUSIC_ARTIST
         };
-        return new CursorLoader(requireContext(), getSongs(), projection, null, null,
-                MediosEntry.SORT_ORDER);
+        return new CursorLoader(requireContext(), getSongs(), projection, null, null, null);
     }
 
     @Override

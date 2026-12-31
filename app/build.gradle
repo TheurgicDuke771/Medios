@@ -34,6 +34,7 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.11.2'
     implementation 'androidx.media3:media3-session:1.11.2'
     implementation 'androidx.viewpager2:viewpager2:1.1.0'
+    implementation 'com.github.bumptech.glide:glide:5.0.10'
     implementation 'com.google.android.material:material:1.14.0'
 
     testImplementation 'junit:junit:4.13.2'

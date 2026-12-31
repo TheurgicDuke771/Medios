@@ -4,10 +4,12 @@ import android.app.Application;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.database.Cursor;
+import android.os.Build;
 import android.provider.MediaStore;
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -45,7 +47,10 @@ public class SongScanViewModel extends AndroidViewModel {
             MediosEntry.COLUMN_MUSIC_PATH,
             MediosEntry.COLUMN_MUSIC_TITLE,
             MediosEntry.COLUMN_MUSIC_ARTIST,
-            MediosEntry.COLUMN_MUSIC_ALBUM
+            MediosEntry.COLUMN_MUSIC_ALBUM,
+            MediosEntry.COLUMN_MUSIC_ALBUM_ID,
+            MediosEntry.COLUMN_MUSIC_ALBUM_ARTIST,
+            MediosEntry.COLUMN_MUSIC_TRACK
     };
 
     private final MutableLiveData<Integer> songCount = new MutableLiveData<>();
@@ -83,16 +88,22 @@ public class SongScanViewModel extends AndroidViewModel {
         // Used to list a song once if it is saved in several folders
         Set<List<String>> found = new HashSet<>();
 
-        String[] projection = {
+        List<String> projection = new ArrayList<>(Arrays.asList(
                 MediaStore.Audio.Media.DATA,
                 MediaStore.Audio.Media.TITLE,
                 MediaStore.Audio.Media.ARTIST,
                 MediaStore.Audio.Media.ALBUM,
                 MediaStore.Audio.Media.DURATION,
-                MediaStore.Audio.Media.SIZE
-        };
+                MediaStore.Audio.Media.SIZE,
+                MediaStore.Audio.Media.ALBUM_ID,
+                MediaStore.Audio.Media.TRACK
+        ));
+        // Older versions of Android don't share the album artist with apps
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            projection.add(MediaStore.Audio.Media.ALBUM_ARTIST);
+        }
         try (Cursor cursor = resolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                projection, IS_SONG, null, MediaStore.Audio.Media.DATA)) {
+                projection.toArray(new String[0]), IS_SONG, null, MediaStore.Audio.Media.DATA)) {
             if (cursor == null) {
                 // The index is not available, so leave the list as it is
                 return;
@@ -107,8 +118,11 @@ public class SongScanViewModel extends AndroidViewModel {
                 if (isCopy) {
                     continue;
                 }
+                String albumArtist = cursor.getColumnCount() > 8
+                        ? unknownToNull(cursor.getString(8)) : null;
                 List<String> song = Arrays.asList(cursor.getString(0), title,
-                        MediaStore.UNKNOWN_STRING.equals(artist) ? null : artist, cursor.getString(3));
+                        unknownToNull(artist), unknownToNull(cursor.getString(3)),
+                        cursor.getString(6), albumArtist, cursor.getString(7));
                 if (outdated.remove(song) == null) {
                     added.add(toContentValues(song));
                 }
@@ -124,6 +138,11 @@ public class SongScanViewModel extends AndroidViewModel {
             resolver.bulkInsert(MediosEntry.CONTENT_URI, added.toArray(new ContentValues[0]));
         }
         songCount.postValue(found.size());
+    }
+
+    @Nullable
+    private static String unknownToNull(@Nullable String name) {
+        return MediaStore.UNKNOWN_STRING.equals(name) ? null : name;
     }
 
     /** Returns the ID of each song in the list, by its values for {@link #SONG_COLUMNS}. */
