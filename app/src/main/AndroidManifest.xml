@@ -36,6 +36,8 @@
 
         <activity android:name=".MainActivity" />
 
+        <activity android:name=".SongListActivity" />
+
         <activity
             android:name=".Player"
             android:launchMode="singleTop" />

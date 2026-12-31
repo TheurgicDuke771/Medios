@@ -4,6 +4,8 @@ import android.content.ContentResolver;
 import android.net.Uri;
 import android.provider.BaseColumns;
 
+import androidx.annotation.Nullable;
+
 /**
  * Created by Arijit on 15-07-2017.
  */
@@ -34,6 +36,7 @@ public final class MediosContract {
      * as the ContentProvider hasn't been given any information on what to do with "staff".
      */
     public static final String PATH_MUSIC = "music";
+    public static final String PATH_ARTISTS = "artists";
 
 
     public static final class MediosEntry implements BaseColumns {
@@ -64,5 +67,26 @@ public final class MediosContract {
         /** A to Z in the phone's language, ignoring case. Songs with the same title go by artist. */
         public static final String SORT_ORDER = COLUMN_MUSIC_TITLE + " COLLATE LOCALIZED, "
                 + COLUMN_MUSIC_ARTIST + " COLLATE LOCALIZED, " + _ID;
+
+        /** Added to {@link #CONTENT_URI} to get one artist's songs. Empty for unknown artists. */
+        static final String PARAM_ARTIST = "artist";
+
+        /** The URI for one artist's songs, or for the songs without an artist if it is null. */
+        public static Uri songsByArtist(@Nullable String artist) {
+            return CONTENT_URI.buildUpon()
+                    .appendQueryParameter(PARAM_ARTIST, artist == null ? "" : artist)
+                    .build();
+        }
+    }
+
+    /** The artists of all songs. The artist is null for songs without one. */
+    public static final class ArtistEntry implements BaseColumns {
+        public static final Uri CONTENT_URI = Uri.withAppendedPath(BASE_CONTENT_URI, PATH_ARTISTS);
+
+        /** The MIME type of the {@link #CONTENT_URI} for a list of artists.*/
+        public static final String CONTENT_LIST_TYPE =
+                ContentResolver.CURSOR_DIR_BASE_TYPE + "/" + CONTENT_AUTHORITY + "/" + PATH_ARTISTS;
+
+        public static final String COLUMN_SONG_COUNT = "song_count";
     }
 }

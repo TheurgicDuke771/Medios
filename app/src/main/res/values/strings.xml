@@ -9,6 +9,12 @@
     <string name="skip_back">Back 10 seconds</string>
     <string name="skip_forward">Forward 10 seconds</string>
     <string name="playback_error">Can\'t play this song</string>
+    <string name="tab_songs">Songs</string>
+    <string name="tab_artists">Artists</string>
+    <plurals name="song_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
     <string name="no_songs">No songs found</string>
     <string name="permission_needed">Medios needs access to your music. Tap to open settings.</string>
 
