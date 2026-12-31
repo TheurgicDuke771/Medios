@@ -7,6 +7,8 @@
     <color name="textColorPrimary">#212121</color>
     <color name="textColorSecondary">#757575</color>
 
+    <color name="errorText">#b00020</color>
+
     <!--Intro slides: each button's text is a dark shade of its slide's background-->
     <color name="intro_welcome_background">#4a7c28</color>
     <color name="intro_welcome_button_text">#33691e</color>

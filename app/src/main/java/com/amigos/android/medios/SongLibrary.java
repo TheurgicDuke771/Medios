@@ -59,6 +59,19 @@ final class SongLibrary {
         }
     }
 
+    /** Removes the songs of all other sources, such as a server that was signed out of. */
+    @WorkerThread
+    static void removeOtherSources(ContentResolver resolver, List<MusicSource> sources) {
+        String[] ids = new String[sources.size()];
+        String[] placeholders = new String[sources.size()];
+        for (int i = 0; i < ids.length; i++) {
+            ids[i] = sources.get(i).getId();
+            placeholders[i] = "?";
+        }
+        resolver.delete(MediosEntry.CONTENT_URI, MediosEntry.COLUMN_MUSIC_SOURCE
+                + " NOT IN (" + TextUtils.join(",", placeholders) + ")", ids);
+    }
+
     /** The number of songs in the list, from all sources. */
     @WorkerThread
     static int countSongs(ContentResolver resolver) {

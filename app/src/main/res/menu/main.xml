@@ -5,4 +5,8 @@
         android:id="@+id/chooseFolders"
         android:title="@string/choose_folders"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/embyServer"
+        android:title="@string/emby_server"
+        app:showAsAction="never" />
 </menu>

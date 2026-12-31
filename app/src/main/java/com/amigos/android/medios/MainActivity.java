@@ -61,10 +61,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Runs on launch, after the permission dialog, and on return from the settings or folders
-        if (AudioPermission.isGranted(this)) {
-            songScan.start();
-        }
+        // Runs on launch, after the permission dialog, and on return from other screens
+        songScan.start();
         invalidateOptionsMenu();
         updateMessage();
     }
@@ -73,16 +71,18 @@ public class MainActivity extends AppCompatActivity {
     private void updateMessage() {
         boolean granted = AudioPermission.isGranted(this);
         Integer songCount = songScan.getSongCount().getValue();
-        boolean noSongs = songCount != null && songCount == 0;
-        if (!granted) {
+        boolean hasSongs = songCount != null && songCount > 0;
+        if (songCount == null) {
+            messageView.setText(R.string.loading_songs);
+        } else if (!granted) {
             messageView.setText(R.string.permission_needed);
         } else {
             messageView.setText(songScan.hasHiddenSongs()
                     ? R.string.no_songs_in_folders : R.string.no_songs);
         }
-        messageView.setClickable(!granted);
-        messageView.setVisibility(!granted || noSongs ? View.VISIBLE : View.GONE);
-        pager.setVisibility(!granted || noSongs ? View.GONE : View.VISIBLE);
+        messageView.setClickable(songCount != null && !granted);
+        messageView.setVisibility(hasSongs ? View.GONE : View.VISIBLE);
+        pager.setVisibility(hasSongs ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -97,6 +97,9 @@ public class MainActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.chooseFolders) {
             startActivity(new Intent(this, FoldersActivity.class));
+            return true;
+        } else if (item.getItemId() == R.id.embyServer) {
+            startActivity(new Intent(this, ServerActivity.class));
             return true;
         }
         return super.onOptionsItemSelected(item);

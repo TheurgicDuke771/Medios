@@ -94,11 +94,15 @@ public class AlbumListFragment extends Fragment implements LoaderManager.LoaderC
         public void bindView(View view, Context context, Cursor album) {
             ((TextView) view.findViewById(R.id.albumName)).setText(getName(album));
             ((TextView) view.findViewById(R.id.albumArtist)).setText(getArtist(album));
-            // Android stores the covers already, and they may change, so don't store them again
+            String cover = album.getString(
+                    album.getColumnIndexOrThrow(MediosEntry.COLUMN_MUSIC_COVER));
+            // Android stores the covers of files already, and they may change. Those from servers
+            // have to be downloaded, and get a new address if they change.
+            boolean isOnPhone = cover != null && cover.startsWith("content:");
             Glide.with(AlbumListFragment.this)
-                    .load(album.getString(
-                            album.getColumnIndexOrThrow(MediosEntry.COLUMN_MUSIC_COVER)))
-                    .diskCacheStrategy(DiskCacheStrategy.NONE)
+                    .load(cover)
+                    .diskCacheStrategy(
+                            isOnPhone ? DiskCacheStrategy.NONE : DiskCacheStrategy.AUTOMATIC)
                     .placeholder(R.drawable.album_no_cover)
                     .error(R.drawable.album_no_cover)
                     .into((ImageView) view.findViewById(R.id.albumCover));
