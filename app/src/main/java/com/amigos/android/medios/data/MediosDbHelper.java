@@ -12,7 +12,7 @@ import com.amigos.android.medios.data.MediosContract.*;
 public class MediosDbHelper extends SQLiteOpenHelper {
 
     public static final String DATABASE_NAME = "music.db";
-    private static final int DATABASE_VERSION = 2;
+    private static final int DATABASE_VERSION = 3;
 
     public MediosDbHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -25,6 +25,9 @@ public class MediosDbHelper extends SQLiteOpenHelper {
                 + MediosEntry.COLUMN_MUSIC_TITLE + " TEXT NOT NULL, "
                 + MediosEntry.COLUMN_MUSIC_PATH + " TEXT NOT NULL UNIQUE ON CONFLICT IGNORE, "
                 + MediosEntry.COLUMN_MUSIC_ALBUM + " TEXT, "
+                + MediosEntry.COLUMN_MUSIC_ALBUM_ID + " INTEGER, "
+                + MediosEntry.COLUMN_MUSIC_ALBUM_ARTIST + " TEXT, "
+                + MediosEntry.COLUMN_MUSIC_TRACK + " INTEGER, "
                 + MediosEntry.COLUMN_MUSIC_ARTIST + " TEXT, "
                 + MediosEntry.COLUMN_MUSIC_GENRE + " TEXT, "
                 + MediosEntry.COLUMN_MUSIC_YEAR + " INTEGER, "
@@ -32,16 +35,14 @@ public class MediosDbHelper extends SQLiteOpenHelper {
 
         // Execute the SQL statement
         db.execSQL(SQL_CREATE_MUSIC_TABLE);
+        db.execSQL("CREATE INDEX music_album ON " + MediosEntry.TABLE_NAME
+                + " (" + MediosEntry.COLUMN_MUSIC_ALBUM_ID + ")");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Version 1 allowed only one song with each title. SQLite can't change that in an existing
-        // table, so copy the songs to a new one.
-        String oldTable = MediosEntry.TABLE_NAME + "_old";
-        db.execSQL("ALTER TABLE " + MediosEntry.TABLE_NAME + " RENAME TO " + oldTable);
+        // Everything in the table comes from Android's index, so the next scan adds it all again
+        db.execSQL("DROP TABLE " + MediosEntry.TABLE_NAME);
         onCreate(db);
-        db.execSQL("INSERT INTO " + MediosEntry.TABLE_NAME + " SELECT * FROM " + oldTable);
-        db.execSQL("DROP TABLE " + oldTable);
     }
 }

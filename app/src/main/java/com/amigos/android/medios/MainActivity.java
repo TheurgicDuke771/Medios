@@ -22,7 +22,9 @@ import com.google.android.material.tabs.TabLayoutMediator;
 
 /** The music library, with a tab for each way to browse it. */
 public class MainActivity extends AppCompatActivity {
-    private static final int[] TAB_TITLES = {R.string.tab_songs, R.string.tab_artists};
+    private static final int[] TAB_TITLES = {
+            R.string.tab_songs, R.string.tab_albums, R.string.tab_artists
+    };
 
     private SongScanViewModel songScan;
     private ViewPager2 pager;
@@ -88,9 +90,13 @@ public class MainActivity extends AppCompatActivity {
         @NonNull
         @Override
         public Fragment createFragment(int position) {
-            return TAB_TITLES[position] == R.string.tab_artists
-                    ? new ArtistListFragment()
-                    : SongListFragment.newInstance(MediosEntry.CONTENT_URI);
+            int tab = TAB_TITLES[position];
+            if (tab == R.string.tab_albums) {
+                return new AlbumListFragment();
+            } else if (tab == R.string.tab_artists) {
+                return new ArtistListFragment();
+            }
+            return SongListFragment.newInstance(MediosEntry.CONTENT_URI);
         }
 
         @Override

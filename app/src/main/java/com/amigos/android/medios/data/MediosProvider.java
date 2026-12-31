@@ -28,6 +28,9 @@ public class MediosProvider extends ContentProvider {
     /** URI matcher code for the content URI for the list of artists */
     private static final int ARTISTS = 102;
 
+    /** URI matcher code for the content URI for the list of albums */
+    private static final int ALBUMS = 103;
+
     /**
      * UriMatcher object to match a content URI to a corresponding code.
      * The input passed into the constructor represents the code to return for the root URI.
@@ -52,8 +55,21 @@ public class MediosProvider extends ContentProvider {
         sUriMatcher.addURI(MediosContract.CONTENT_AUTHORITY, MediosContract.PATH_MUSIC + "/#", MUSIC_ID);
 
         sUriMatcher.addURI(MediosContract.CONTENT_AUTHORITY, MediosContract.PATH_ARTISTS, ARTISTS);
+
+        sUriMatcher.addURI(MediosContract.CONTENT_AUTHORITY, MediosContract.PATH_ALBUMS, ALBUMS);
     }
 
+
+    /**
+     * The album artist, if the files have one. If not, it's the artist of more than half of the
+     * songs, as some may have guests ("Artist feat. Guest").
+     */
+    private static final String MAIN_ARTIST = "IFNULL(MAX(" + MediosEntry.COLUMN_MUSIC_ALBUM_ARTIST
+            + "), (SELECT song.artist FROM music AS song"
+            + " WHERE song.album_id = music.album_id AND song.artist IS NOT NULL"
+            + " GROUP BY song.artist COLLATE NOCASE"
+            + " HAVING COUNT(*) * 2 > (SELECT COUNT(other.artist) FROM music AS other"
+            + " WHERE other.album_id = music.album_id)))";
 
     /** Database helper object */
     private MediosDbHelper mDbHelper;
@@ -83,6 +99,14 @@ public class MediosProvider extends ContentProvider {
                     selection = MediosEntry.COLUMN_MUSIC_ARTIST
                             + (unknown ? " IS NULL" : " = ? COLLATE NOCASE");
                     selectionArgs = unknown ? null : new String[] { artist };
+                }
+                String album = uri.getQueryParameter(MediosEntry.PARAM_ALBUM);
+                if (album != null) {
+                    selection = MediosEntry.COLUMN_MUSIC_ALBUM_ID + " = ?";
+                    selectionArgs = new String[] { album };
+                }
+                if (sortOrder == null) {
+                    sortOrder = album != null ? MediosEntry.ALBUM_SORT_ORDER : MediosEntry.SORT_ORDER;
                 }
                 //Query the table directly with the given projection, selection, selection arguments, and sort order.
                 // The cursor could contain multiple rows of the music table.
@@ -128,6 +152,27 @@ public class MediosProvider extends ContentProvider {
                         null,
                         MediosEntry.COLUMN_MUSIC_ARTIST + " IS NULL, "
                                 + MediosEntry.COLUMN_MUSIC_ARTIST + " COLLATE LOCALIZED");
+                break;
+
+            case ALBUMS:
+                cursor = database.query(
+                        MediosEntry.TABLE_NAME,
+                        new String[] {
+                                "MIN(" + MediosEntry._ID + ") AS " + MediosEntry._ID,
+                                MediosEntry.COLUMN_MUSIC_ALBUM_ID,
+                                MediosEntry.COLUMN_MUSIC_ALBUM,
+                                MAIN_ARTIST + " AS " + AlbumEntry.COLUMN_ARTIST,
+                                "COUNT(DISTINCT " + MediosEntry.COLUMN_MUSIC_ARTIST
+                                        + " COLLATE NOCASE) AS " + AlbumEntry.COLUMN_ARTIST_COUNT
+                        },
+                        MediosEntry.COLUMN_MUSIC_ALBUM_ID + " IS NOT NULL",
+                        null,
+                        MediosEntry.COLUMN_MUSIC_ALBUM_ID,
+                        null,
+                        // Unknown albums go last
+                        MediosEntry.COLUMN_MUSIC_ALBUM + " IS NULL, "
+                                + MediosEntry.COLUMN_MUSIC_ALBUM + " COLLATE LOCALIZED, "
+                                + AlbumEntry.COLUMN_ARTIST + " COLLATE LOCALIZED");
                 break;
 
             default:
@@ -211,6 +256,8 @@ public class MediosProvider extends ContentProvider {
                 return MediosEntry.CONTENT_ITEM_TYPE;
             case ARTISTS:
                 return ArtistEntry.CONTENT_LIST_TYPE;
+            case ALBUMS:
+                return AlbumEntry.CONTENT_LIST_TYPE;
             default:
                 throw new IllegalStateException("Unknown URI " + uri + " with match " + match);
         }

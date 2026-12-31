@@ -37,6 +37,7 @@ public final class MediosContract {
      */
     public static final String PATH_MUSIC = "music";
     public static final String PATH_ARTISTS = "artists";
+    public static final String PATH_ALBUMS = "albums";
 
 
     public static final class MediosEntry implements BaseColumns {
@@ -58,6 +59,11 @@ public final class MediosContract {
         public static final String _ID = BaseColumns._ID;
         public static final String COLUMN_MUSIC_TITLE = "title";
         public static final String COLUMN_MUSIC_ALBUM = "album";
+        /** Android's ID for the album, as different albums can have the same name. */
+        public static final String COLUMN_MUSIC_ALBUM_ID = "album_id";
+        public static final String COLUMN_MUSIC_ALBUM_ARTIST = "album_artist";
+        /** The track number, plus 1000 times the disc number if there is one. */
+        public static final String COLUMN_MUSIC_TRACK = "track";
         public static final String COLUMN_MUSIC_PATH = "path";
         public static final String COLUMN_MUSIC_ARTIST = "artist";
         public static final String COLUMN_MUSIC_GENRE = "genre";
@@ -65,16 +71,30 @@ public final class MediosContract {
         public static final String COLUMN_MUSIC_DURATION = "duration";
 
         /** A to Z in the phone's language, ignoring case. Songs with the same title go by artist. */
-        public static final String SORT_ORDER = COLUMN_MUSIC_TITLE + " COLLATE LOCALIZED, "
+        static final String SORT_ORDER = COLUMN_MUSIC_TITLE + " COLLATE LOCALIZED, "
                 + COLUMN_MUSIC_ARTIST + " COLLATE LOCALIZED, " + _ID;
+
+        /** The order of the songs on the album. Songs without a track number go last, A to Z. */
+        static final String ALBUM_SORT_ORDER = COLUMN_MUSIC_TRACK + " IS NULL, "
+                + COLUMN_MUSIC_TRACK + ", " + SORT_ORDER;
 
         /** Added to {@link #CONTENT_URI} to get one artist's songs. Empty for unknown artists. */
         static final String PARAM_ARTIST = "artist";
+
+        /** Added to {@link #CONTENT_URI} to get one album's songs, by album ID. */
+        static final String PARAM_ALBUM = "album";
 
         /** The URI for one artist's songs, or for the songs without an artist if it is null. */
         public static Uri songsByArtist(@Nullable String artist) {
             return CONTENT_URI.buildUpon()
                     .appendQueryParameter(PARAM_ARTIST, artist == null ? "" : artist)
+                    .build();
+        }
+
+        /** The URI for one album's songs, which are in track order. */
+        public static Uri songsByAlbum(long albumId) {
+            return CONTENT_URI.buildUpon()
+                    .appendQueryParameter(PARAM_ALBUM, String.valueOf(albumId))
                     .build();
         }
     }
@@ -88,5 +108,20 @@ public final class MediosContract {
                 ContentResolver.CURSOR_DIR_BASE_TYPE + "/" + CONTENT_AUTHORITY + "/" + PATH_ARTISTS;
 
         public static final String COLUMN_SONG_COUNT = "song_count";
+    }
+
+    /** The albums of all songs, from A to Z. */
+    public static final class AlbumEntry implements BaseColumns {
+        public static final Uri CONTENT_URI = Uri.withAppendedPath(BASE_CONTENT_URI, PATH_ALBUMS);
+
+        /** The MIME type of the {@link #CONTENT_URI} for a list of albums.*/
+        public static final String CONTENT_LIST_TYPE =
+                ContentResolver.CURSOR_DIR_BASE_TYPE + "/" + CONTENT_AUTHORITY + "/" + PATH_ALBUMS;
+
+        /** The artist of the album, or null if it is unknown or there is no main artist. */
+        public static final String COLUMN_ARTIST = "main_artist";
+
+        /** The number of different artists on the album's songs. */
+        public static final String COLUMN_ARTIST_COUNT = "artist_count";
     }
 }
