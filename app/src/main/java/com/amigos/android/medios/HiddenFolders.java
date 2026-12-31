@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The folders that were switched off in {@link FoldersActivity}, by path. */
+/** The folders that were deselected in {@link FoldersActivity}, by path. */
 final class HiddenFolders {
     private static final String PREF_NAME = "medios-folders";
     private static final String KEY_HIDDEN = "hidden";
@@ -25,7 +25,7 @@ final class HiddenFolders {
 
     static Set<String> load(Context context) {
         // Other apps keep their media in the Android folder, such as audio received in WhatsApp.
-        // Most of it isn't music, so it is hidden until someone switches it on.
+        // Most of it isn't music, so it is hidden until someone selects it.
         Set<String> atFirst = Collections.singleton(
                 new File(Environment.getExternalStorageDirectory(), "Android").getPath());
         // The returned set must not be changed, so copy it
@@ -43,6 +43,12 @@ final class HiddenFolders {
     /** Whether the songs in this folder are hidden, because of it or a folder it is in. */
     static boolean isHidden(Set<String> hidden, String folder) {
         return !Collections.disjoint(hidden, withParents(folder));
+    }
+
+    /** Shows all songs in this folder, by also showing the folders inside it. */
+    static void show(Set<String> hidden, String folder) {
+        hidden.remove(folder);
+        hidden.removeIf(other -> isInsideHidden(Collections.singleton(folder), other));
     }
 
     /** Whether this folder is in a hidden one, at any depth. */

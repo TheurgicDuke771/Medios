@@ -13,11 +13,11 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.view.ViewCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.amigos.android.medios.FoldersViewModel.Folder;
+import com.google.android.material.checkbox.MaterialCheckBox;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -81,8 +81,22 @@ public class FoldersActivity extends AppCompatActivity {
         adapter.notifyDataSetChanged();
     }
 
+    /** Whether some folders inside this one are hidden. */
+    private boolean hasHiddenFolders(Folder folder) {
+        for (Folder other : folders) {
+            if (hidden.contains(other.path)
+                    && HiddenFolders.isInsideHidden(Collections.singleton(folder.path), other.path)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Like any checkbox: a folder that is partly shown is shown completely first. */
     private void showOrHide(Folder folder) {
-        if (!hidden.remove(folder.path)) {
+        if (hidden.contains(folder.path) || hasHiddenFolders(folder)) {
+            HiddenFolders.show(hidden, folder.path);
+        } else {
             hidden.add(folder.path);
         }
         HiddenFolders.save(this, hidden);
@@ -125,19 +139,9 @@ public class FoldersActivity extends AppCompatActivity {
             return getItem(position).hasFolders || canShow(getItem(position));
         }
 
-        /** A folder inside a hidden one can't be switched on by itself. */
+        /** A folder inside a hidden one can't be shown by itself. */
         private boolean canShow(Folder folder) {
             return !HiddenFolders.isInsideHidden(hidden, folder.path);
-        }
-
-        private boolean hasHiddenFolders(Folder folder) {
-            for (Folder other : folders) {
-                if (hidden.contains(other.path)
-                        && HiddenFolders.isInsideHidden(Collections.singleton(folder.path), other.path)) {
-                    return true;
-                }
-            }
-            return false;
         }
 
         private String getDetails(Folder folder) {
@@ -145,11 +149,6 @@ public class FoldersActivity extends AppCompatActivity {
                     R.plurals.song_count, folder.songCount, folder.songCount);
             if (!folder.location.equals(folder.name)) {
                 details = getString(R.string.folder_details, details, folder.location);
-            }
-            // Can't be seen otherwise while the folder is collapsed
-            if (!HiddenFolders.isHidden(hidden, folder.path) && hasHiddenFolders(folder)) {
-                details = getString(R.string.folder_details, details,
-                        getString(R.string.some_folders_off));
             }
             return details;
         }
@@ -173,11 +172,16 @@ public class FoldersActivity extends AppCompatActivity {
             ViewCompat.setStateDescription(view, !folder.hasFolders ? null
                     : getString(open ? R.string.folder_expanded : R.string.folder_collapsed));
 
-            SwitchCompat shown = view.findViewById(R.id.folderSwitch);
-            shown.setChecked(enabled && !hidden.contains(folder.path));
-            shown.setEnabled(enabled);
-            shown.setContentDescription(folder.name);
-            shown.setOnClickListener(v -> showOrHide(folder));
+            MaterialCheckBox checkBox = view.findViewById(R.id.folderCheckBox);
+            if (HiddenFolders.isHidden(hidden, folder.path)) {
+                checkBox.setCheckedState(MaterialCheckBox.STATE_UNCHECKED);
+            } else {
+                checkBox.setCheckedState(hasHiddenFolders(folder)
+                        ? MaterialCheckBox.STATE_INDETERMINATE : MaterialCheckBox.STATE_CHECKED);
+            }
+            checkBox.setEnabled(enabled);
+            checkBox.setContentDescription(folder.name);
+            checkBox.setOnClickListener(v -> showOrHide(folder));
             view.setAlpha(enabled ? 1 : 0.5f);
             return view;
         }

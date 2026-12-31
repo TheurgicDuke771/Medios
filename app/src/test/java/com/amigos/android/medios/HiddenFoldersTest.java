@@ -1,11 +1,14 @@
 package com.amigos.android.medios;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 
 public class HiddenFoldersTest {
@@ -25,6 +28,16 @@ public class HiddenFoldersTest {
         assertFalse(HiddenFolders.isHidden(CALLS, PHONE));
         assertFalse(HiddenFolders.isHidden(CALLS, PHONE + "/Calls 2"));
         assertFalse(HiddenFolders.isHidden(CALLS, "/storage/1234-ABCD/Calls"));
+    }
+
+    @Test
+    public void showingFolderShowsFoldersInside() {
+        Set<String> hidden = new HashSet<>(Arrays.asList(
+                PHONE, PHONE + "/Music", PHONE + "/Music/A/1", PHONE + "/Music 2"));
+        HiddenFolders.show(hidden, PHONE + "/Music");
+        assertEquals(new HashSet<>(Arrays.asList(PHONE, PHONE + "/Music 2")), hidden);
+        HiddenFolders.show(hidden, PHONE);
+        assertEquals(Collections.singleton(PHONE + "/Music 2"), hidden);
     }
 
     @Test
