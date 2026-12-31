@@ -14,7 +14,6 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.amigos.android.medios.data.MediosContract.MediosEntry;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -41,6 +40,13 @@ public class SongScanViewModel extends AndroidViewModel {
     private static final String IS_SONG = MediaStore.Audio.Media.IS_MUSIC + " != 0 AND "
             + MediaStore.Audio.Media.DURATION + " >= " + MIN_DURATION_MS + " AND "
             + MediaStore.Audio.Media.DATA + " NOT LIKE '%/WhatsApp%Voice Notes/%'";
+
+    private static final String[] SONG_COLUMNS = {
+            MediosEntry.COLUMN_MUSIC_PATH,
+            MediosEntry.COLUMN_MUSIC_TITLE,
+            MediosEntry.COLUMN_MUSIC_ARTIST,
+            MediosEntry.COLUMN_MUSIC_ALBUM
+    };
 
     private final MutableLiveData<Integer> songCount = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -70,17 +76,18 @@ public class SongScanViewModel extends AndroidViewModel {
 
     private void scan() {
         ContentResolver resolver = getApplication().getContentResolver();
-        // Starts with every listed song. The ones still on the phone are taken out below.
-        Map<String, Long> missing = loadListedSongs(resolver);
+        // Starts with every listed song. The ones that are still on the phone, with the same
+        // details, are taken out below. The rest are removed from the list.
+        Map<List<String>, Long> outdated = loadListedSongs(resolver);
         List<ContentValues> added = new ArrayList<>();
         // Used to list a song once if it is saved in several folders
         Set<List<String>> found = new HashSet<>();
 
         String[] projection = {
                 MediaStore.Audio.Media.DATA,
+                MediaStore.Audio.Media.TITLE,
                 MediaStore.Audio.Media.ARTIST,
                 MediaStore.Audio.Media.ALBUM,
-                MediaStore.Audio.Media.TITLE,
                 MediaStore.Audio.Media.DURATION,
                 MediaStore.Audio.Media.SIZE
         };
@@ -93,22 +100,25 @@ public class SongScanViewModel extends AndroidViewModel {
             while (cursor.moveToNext()) {
                 // Different songs may share a title and artist, but not the exact length and size too
                 // Without a title tag, the title is the file name, which ends in (1) if downloaded again
-                String title = cursor.getString(3).replaceFirst(" ?\\(\\d+\\)$", "");
-                boolean isCopy = !found.add(Arrays.asList(
-                        title, cursor.getString(1), cursor.getString(4), cursor.getString(5)));
+                String title = cursor.getString(1);
+                String artist = cursor.getString(2);
+                boolean isCopy = !found.add(Arrays.asList(title.replaceFirst(" ?\\(\\d+\\)$", ""),
+                        artist, cursor.getString(4), cursor.getString(5)));
                 if (isCopy) {
                     continue;
                 }
-                String path = cursor.getString(0);
-                if (missing.remove(path) == null) {
-                    added.add(createSong(path, cursor.getString(1), cursor.getString(2)));
+                List<String> song = Arrays.asList(cursor.getString(0), title,
+                        MediaStore.UNKNOWN_STRING.equals(artist) ? null : artist, cursor.getString(3));
+                if (outdated.remove(song) == null) {
+                    added.add(toContentValues(song));
                 }
             }
         }
 
-        if (!missing.isEmpty()) {
+        // Paths are unique, so remove songs before adding them again with new details
+        if (!outdated.isEmpty()) {
             resolver.delete(MediosEntry.CONTENT_URI,
-                    MediosEntry._ID + " IN (" + TextUtils.join(",", missing.values()) + ")", null);
+                    MediosEntry._ID + " IN (" + TextUtils.join(",", outdated.values()) + ")", null);
         }
         if (!added.isEmpty()) {
             resolver.bulkInsert(MediosEntry.CONTENT_URI, added.toArray(new ContentValues[0]));
@@ -116,27 +126,27 @@ public class SongScanViewModel extends AndroidViewModel {
         songCount.postValue(found.size());
     }
 
-    /** Returns the ID of each song in the list, by path. */
-    private static Map<String, Long> loadListedSongs(ContentResolver resolver) {
-        Map<String, Long> songs = new HashMap<>();
-        try (Cursor cursor = resolver.query(MediosEntry.CONTENT_URI,
-                new String[] {MediosEntry.COLUMN_MUSIC_PATH, MediosEntry._ID}, null, null, null)) {
+    /** Returns the ID of each song in the list, by its values for {@link #SONG_COLUMNS}. */
+    private static Map<List<String>, Long> loadListedSongs(ContentResolver resolver) {
+        Map<List<String>, Long> songs = new HashMap<>();
+        try (Cursor cursor = resolver.query(MediosEntry.CONTENT_URI, null, null, null, null)) {
+            int id = cursor.getColumnIndexOrThrow(MediosEntry._ID);
             while (cursor.moveToNext()) {
-                songs.put(cursor.getString(0), cursor.getLong(1));
+                List<String> song = new ArrayList<>();
+                for (String column : SONG_COLUMNS) {
+                    song.add(cursor.getString(cursor.getColumnIndexOrThrow(column)));
+                }
+                songs.put(song, cursor.getLong(id));
             }
         }
         return songs;
     }
 
-    private static ContentValues createSong(String path, String artist, String album) {
-        String name = new File(path).getName();
-        int extension = name.lastIndexOf('.');
+    private static ContentValues toContentValues(List<String> song) {
         ContentValues values = new ContentValues();
-        values.put(MediosEntry.COLUMN_MUSIC_TITLE, extension > 0 ? name.substring(0, extension) : name);
-        values.put(MediosEntry.COLUMN_MUSIC_ARTIST,
-                MediaStore.UNKNOWN_STRING.equals(artist) ? null : artist);
-        values.put(MediosEntry.COLUMN_MUSIC_ALBUM, album);
-        values.put(MediosEntry.COLUMN_MUSIC_PATH, path);
+        for (int i = 0; i < SONG_COLUMNS.length; i++) {
+            values.put(SONG_COLUMNS[i], song.get(i));
+        }
         return values;
     }
 }
