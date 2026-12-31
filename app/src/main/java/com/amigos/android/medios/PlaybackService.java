@@ -1,0 +1,93 @@
+package com.amigos.android.medios;
+
+import android.app.PendingIntent;
+import android.content.Intent;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.OptIn;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.session.MediaSession;
+import androidx.media3.session.MediaSessionService;
+
+import com.google.common.util.concurrent.Futures;
+import com.google.common.util.concurrent.ListenableFuture;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Owns the player, so music keeps playing when the app is not on screen. Media3 runs this as a
+ * foreground service during playback and shows the notification and lock screen controls.
+ */
+public class PlaybackService extends MediaSessionService {
+    private MediaSession mediaSession;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        AudioAttributes music = new AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                .build();
+        ExoPlayer player = new ExoPlayer.Builder(this)
+                .setAudioAttributes(music, /* handleAudioFocus= */ true)
+                .setHandleAudioBecomingNoisy(true)
+                .setWakeMode(C.WAKE_MODE_LOCAL)
+                .build();
+        player.setRepeatMode(Player.REPEAT_MODE_ALL);
+
+        PendingIntent openPlayer = PendingIntent.getActivity(this, 0,
+                new Intent(this, com.amigos.android.medios.Player.class),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        mediaSession = new MediaSession.Builder(this, player)
+                .setSessionActivity(openPlayer)
+                .setCallback(new SessionCallback())
+                .build();
+    }
+
+    @Nullable
+    @Override
+    public MediaSession onGetSession(@NonNull MediaSession.ControllerInfo controllerInfo) {
+        return mediaSession;
+    }
+
+    @Override
+    public void onDestroy() {
+        mediaSession.getPlayer().release();
+        mediaSession.release();
+        mediaSession = null;
+        super.onDestroy();
+    }
+
+    private class SessionCallback implements MediaSession.Callback {
+        /** The service has to be exported, so only this app and trusted system controllers may connect. */
+        @OptIn(markerClass = UnstableApi.class) // isTrusted()
+        @NonNull
+        @Override
+        public MediaSession.ConnectionResult onConnect(@NonNull MediaSession session,
+                @NonNull MediaSession.ControllerInfo controller) {
+            if (controller.getPackageName().equals(getPackageName()) || controller.isTrusted()) {
+                return MediaSession.Callback.super.onConnect(session, controller);
+            }
+            return MediaSession.ConnectionResult.reject();
+        }
+
+        /** The playable URI is not sent between controller and session, so it is restored here. */
+        @NonNull
+        @Override
+        public ListenableFuture<List<MediaItem>> onAddMediaItems(@NonNull MediaSession session,
+                @NonNull MediaSession.ControllerInfo controller, @NonNull List<MediaItem> mediaItems) {
+            List<MediaItem> playable = new ArrayList<>(mediaItems.size());
+            for (MediaItem item : mediaItems) {
+                playable.add(item.buildUpon().setUri(item.requestMetadata.mediaUri).build());
+            }
+            return Futures.immediateFuture(playable);
+        }
+    }
+}
