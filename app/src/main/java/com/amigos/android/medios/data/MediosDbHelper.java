@@ -12,7 +12,7 @@ import com.amigos.android.medios.data.MediosContract.*;
 public class MediosDbHelper extends SQLiteOpenHelper {
 
     public static final String DATABASE_NAME = "music.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
 
     public MediosDbHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -22,8 +22,8 @@ public class MediosDbHelper extends SQLiteOpenHelper {
         // Create a String that contains the SQL statement to create the music table
         String SQL_CREATE_MUSIC_TABLE =  "CREATE TABLE " + MediosEntry.TABLE_NAME + " ("
                 + MediosEntry._ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
-                + MediosEntry.COLUMN_MUSIC_TITLE + " TEXT NOT NULL UNIQUE ON CONFLICT IGNORE, "
-                + MediosEntry.COLUMN_MUSIC_PATH + " TEXT NOT NULL, "
+                + MediosEntry.COLUMN_MUSIC_TITLE + " TEXT NOT NULL, "
+                + MediosEntry.COLUMN_MUSIC_PATH + " TEXT NOT NULL UNIQUE ON CONFLICT IGNORE, "
                 + MediosEntry.COLUMN_MUSIC_ALBUM + " TEXT, "
                 + MediosEntry.COLUMN_MUSIC_ARTIST + " TEXT, "
                 + MediosEntry.COLUMN_MUSIC_GENRE + " TEXT, "
@@ -36,6 +36,12 @@ public class MediosDbHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-
+        // Version 1 allowed only one song with each title. SQLite can't change that in an existing
+        // table, so copy the songs to a new one.
+        String oldTable = MediosEntry.TABLE_NAME + "_old";
+        db.execSQL("ALTER TABLE " + MediosEntry.TABLE_NAME + " RENAME TO " + oldTable);
+        onCreate(db);
+        db.execSQL("INSERT INTO " + MediosEntry.TABLE_NAME + " SELECT * FROM " + oldTable);
+        db.execSQL("DROP TABLE " + oldTable);
     }
 }

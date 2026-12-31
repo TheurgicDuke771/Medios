@@ -16,9 +16,12 @@ import com.amigos.android.medios.data.MediosContract.MediosEntry;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -70,12 +73,16 @@ public class SongScanViewModel extends AndroidViewModel {
         // Starts with every listed song. The ones still on the phone are taken out below.
         Map<String, Long> missing = loadListedSongs(resolver);
         List<ContentValues> added = new ArrayList<>();
-        int count = 0;
+        // Used to list a song once if it is saved in several folders
+        Set<List<String>> found = new HashSet<>();
 
         String[] projection = {
                 MediaStore.Audio.Media.DATA,
                 MediaStore.Audio.Media.ARTIST,
-                MediaStore.Audio.Media.ALBUM
+                MediaStore.Audio.Media.ALBUM,
+                MediaStore.Audio.Media.TITLE,
+                MediaStore.Audio.Media.DURATION,
+                MediaStore.Audio.Media.SIZE
         };
         try (Cursor cursor = resolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 projection, IS_SONG, null, MediaStore.Audio.Media.DATA)) {
@@ -84,7 +91,14 @@ public class SongScanViewModel extends AndroidViewModel {
                 return;
             }
             while (cursor.moveToNext()) {
-                count++;
+                // Different songs may share a title and artist, but not the exact length and size too
+                // Without a title tag, the title is the file name, which ends in (1) if downloaded again
+                String title = cursor.getString(3).replaceFirst(" ?\\(\\d+\\)$", "");
+                boolean isCopy = !found.add(Arrays.asList(
+                        title, cursor.getString(1), cursor.getString(4), cursor.getString(5)));
+                if (isCopy) {
+                    continue;
+                }
                 String path = cursor.getString(0);
                 if (missing.remove(path) == null) {
                     added.add(createSong(path, cursor.getString(1), cursor.getString(2)));
@@ -92,7 +106,6 @@ public class SongScanViewModel extends AndroidViewModel {
             }
         }
 
-        // Titles are unique, so remove songs first in case one was moved to another folder
         if (!missing.isEmpty()) {
             resolver.delete(MediosEntry.CONTENT_URI,
                     MediosEntry._ID + " IN (" + TextUtils.join(",", missing.values()) + ")", null);
@@ -100,7 +113,7 @@ public class SongScanViewModel extends AndroidViewModel {
         if (!added.isEmpty()) {
             resolver.bulkInsert(MediosEntry.CONTENT_URI, added.toArray(new ContentValues[0]));
         }
-        songCount.postValue(count);
+        songCount.postValue(found.size());
     }
 
     /** Returns the ID of each song in the list, by path. */
