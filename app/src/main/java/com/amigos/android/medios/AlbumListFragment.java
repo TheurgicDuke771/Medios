@@ -1,10 +1,8 @@
 package com.amigos.android.medios;
 
-import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -28,9 +26,6 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy;
 
 /** A grid of all albums, with their covers. */
 public class AlbumListFragment extends Fragment implements LoaderManager.LoaderCallbacks<Cursor> {
-    /** Followed by an album ID, this is the cover that Android found in the album's files. */
-    private static final Uri COVERS = Uri.parse("content://media/external/audio/albumart");
-
     private AlbumAdapter adapter;
 
     public AlbumListFragment() {
@@ -67,8 +62,8 @@ public class AlbumListFragment extends Fragment implements LoaderManager.LoaderC
         adapter.swapCursor(null);
     }
 
-    private static long getAlbumId(Cursor album) {
-        return album.getLong(album.getColumnIndexOrThrow(MediosEntry.COLUMN_MUSIC_ALBUM_ID));
+    private static String getAlbumId(Cursor album) {
+        return album.getString(album.getColumnIndexOrThrow(MediosEntry.COLUMN_MUSIC_ALBUM_ID));
     }
 
     private String getName(Cursor album) {
@@ -101,7 +96,8 @@ public class AlbumListFragment extends Fragment implements LoaderManager.LoaderC
             ((TextView) view.findViewById(R.id.albumArtist)).setText(getArtist(album));
             // Android stores the covers already, and they may change, so don't store them again
             Glide.with(AlbumListFragment.this)
-                    .load(ContentUris.withAppendedId(COVERS, getAlbumId(album)))
+                    .load(album.getString(
+                            album.getColumnIndexOrThrow(MediosEntry.COLUMN_MUSIC_COVER)))
                     .diskCacheStrategy(DiskCacheStrategy.NONE)
                     .placeholder(R.drawable.album_no_cover)
                     .error(R.drawable.album_no_cover)
