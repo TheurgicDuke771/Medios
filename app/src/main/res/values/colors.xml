@@ -7,11 +7,15 @@
     <color name="textColorPrimary">#212121</color>
     <color name="textColorSecondary">#757575</color>
 
-    <color name="first_slide_background">#8bc34a</color>
-
-    <color name="second_slide_background">#9C27B0</color>
-
-    <color name="third_slide_background">#009688</color>
+    <!--Intro slides: each button's text is a dark shade of its slide's background-->
+    <color name="intro_welcome_background">#8bc34a</color>
+    <color name="intro_welcome_button_text">#33691e</color>
+    <color name="intro_permission_background">#9C27B0</color>
+    <color name="intro_permission_button_text">#6a1b7a</color>
+    <color name="intro_granted_background">#009688</color>
+    <color name="intro_granted_button_text">#00695c</color>
+    <color name="intro_denied_background">#e65100</color>
+    <color name="intro_denied_button_text">#bf360c</color>
 
     <!--Splash Screen-->
     <item name="splash_background" type="color">@color/colorPrimary</item>

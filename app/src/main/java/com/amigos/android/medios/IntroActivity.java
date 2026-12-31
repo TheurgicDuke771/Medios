@@ -8,7 +8,6 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
@@ -20,6 +19,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
@@ -30,25 +30,32 @@ import androidx.viewpager2.widget.ViewPager2;
 public class IntroActivity extends AppCompatActivity {
     private static final int PERMISSION_SLIDE = 1;
 
-    private static final Slide[] SLIDES = {
-            new Slide(R.color.first_slide_background, R.drawable.first_slide_image,
-                    R.string.intro_welcome_title, R.string.intro_welcome_description,
-                    R.string.intro_welcome_button),
-            new Slide(R.color.second_slide_background, R.drawable.img_equipment,
-                    R.string.intro_permission_title, R.string.intro_permission_description,
-                    R.string.intro_permission_button),
-            new Slide(R.color.third_slide_background, 0,
-                    R.string.intro_done_title, R.string.intro_done_description,
-                    R.string.intro_done_button),
-    };
+    private static final int LAST_SLIDE = 2;
 
+    private static final Slide WELCOME = new Slide(
+            R.color.intro_welcome_background, R.color.intro_welcome_button_text,
+            R.drawable.intro_album, R.string.intro_welcome_title,
+            R.string.intro_welcome_description, R.string.intro_welcome_button);
+    private static final Slide PERMISSION = new Slide(
+            R.color.intro_permission_background, R.color.intro_permission_button_text,
+            R.drawable.intro_players, R.string.intro_permission_title,
+            R.string.intro_permission_description, R.string.intro_permission_button);
+    private static final Slide GRANTED = new Slide(
+            R.color.intro_granted_background, R.color.intro_granted_button_text,
+            R.drawable.intro_access_granted, R.string.intro_granted_title,
+            R.string.intro_granted_description, R.string.intro_granted_button);
+    private static final Slide DENIED = new Slide(
+            R.color.intro_denied_background, R.color.intro_denied_button_text,
+            R.drawable.intro_access_denied, R.string.intro_denied_title,
+            R.string.intro_denied_description, R.string.intro_denied_button);
+
+    private final SlideAdapter adapter = new SlideAdapter();
     private ViewPager2 pager;
+    private boolean accessGranted;
 
     private final ActivityResultLauncher<String> permissionRequest = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
-                if (granted) {
-                    showMessage(R.string.intro_permission_message);
-                }
+                updateLastSlide();
                 // MainActivity asks again if the permission was denied
                 showNextSlide();
             });
@@ -58,9 +65,10 @@ public class IntroActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
 
+        accessGranted = AudioPermission.isGranted(this);
         pager = new ViewPager2(this);
         pager.setId(R.id.introPager);
-        pager.setAdapter(new SlideAdapter());
+        pager.setAdapter(adapter);
         setContentView(pager);
 
         final OnBackPressedCallback previousSlide = new OnBackPressedCallback(false) {
@@ -78,14 +86,35 @@ public class IntroActivity extends AppCompatActivity {
         });
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Access can also be changed in the system settings
+        updateLastSlide();
+    }
+
+    private void updateLastSlide() {
+        boolean granted = AudioPermission.isGranted(this);
+        if (granted != accessGranted) {
+            accessGranted = granted;
+            adapter.notifyItemChanged(LAST_SLIDE);
+        }
+    }
+
+    private Slide getSlide(int position) {
+        if (position == LAST_SLIDE) {
+            return accessGranted ? GRANTED : DENIED;
+        }
+        return position == PERMISSION_SLIDE ? PERMISSION : WELCOME;
+    }
+
     private void onSlideButtonClick(int position) {
-        if (position == SLIDES.length - 1) {
+        if (position == LAST_SLIDE) {
             startActivity(new Intent(this, MainActivity.class));
             finish();
         } else if (position == PERMISSION_SLIDE) {
             permissionRequest.launch(AudioPermission.NAME);
         } else {
-            showMessage(R.string.intro_welcome_message);
             showNextSlide();
         }
     }
@@ -94,17 +123,14 @@ public class IntroActivity extends AppCompatActivity {
         pager.setCurrentItem(pager.getCurrentItem() + 1);
     }
 
-    private void showMessage(@StringRes int message) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
-    }
-
     private static class Slide {
-        @ColorRes final int background;
+        @ColorRes final int background, buttonText;
         @DrawableRes final int image;
         @StringRes final int title, description, button;
 
-        Slide(int background, int image, int title, int description, int button) {
+        Slide(int background, int buttonText, int image, int title, int description, int button) {
             this.background = background;
+            this.buttonText = buttonText;
             this.image = image;
             this.title = title;
             this.description = description;
@@ -138,18 +164,19 @@ public class IntroActivity extends AppCompatActivity {
 
         @Override
         public void onBindViewHolder(@NonNull SlideHolder holder, int position) {
-            Slide slide = SLIDES[position];
+            Slide slide = getSlide(position);
             holder.itemView.setBackgroundResource(slide.background);
             holder.image.setImageResource(slide.image);
             holder.title.setText(slide.title);
             holder.description.setText(slide.description);
             holder.button.setText(slide.button);
+            holder.button.setTextColor(ContextCompat.getColor(IntroActivity.this, slide.buttonText));
             holder.button.setOnClickListener(v -> onSlideButtonClick(holder.getBindingAdapterPosition()));
         }
 
         @Override
         public int getItemCount() {
-            return SLIDES.length;
+            return LAST_SLIDE + 1;
         }
     }
 }
