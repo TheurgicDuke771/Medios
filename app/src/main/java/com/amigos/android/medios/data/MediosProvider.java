@@ -25,6 +25,9 @@ public class MediosProvider extends ContentProvider {
     /** URI matcher code for the content URI for a single row in the music table */
     private static final int MUSIC_ID = 101;
 
+    /** URI matcher code for the content URI for the list of artists */
+    private static final int ARTISTS = 102;
+
     /**
      * UriMatcher object to match a content URI to a corresponding code.
      * The input passed into the constructor represents the code to return for the root URI.
@@ -47,6 +50,8 @@ public class MediosProvider extends ContentProvider {
         // integer code {@link #MUSIC_ID}. This URI is used to provide access to ONE single row of the music table.
         // In this case, the "#" wildcard is used where "#" can be substituted for an integer.
         sUriMatcher.addURI(MediosContract.CONTENT_AUTHORITY, MediosContract.PATH_MUSIC + "/#", MUSIC_ID);
+
+        sUriMatcher.addURI(MediosContract.CONTENT_AUTHORITY, MediosContract.PATH_ARTISTS, ARTISTS);
     }
 
 
@@ -72,6 +77,13 @@ public class MediosProvider extends ContentProvider {
         int match = sUriMatcher.match(uri);
         switch (match){
             case MUSIC:
+                String artist = uri.getQueryParameter(MediosEntry.PARAM_ARTIST);
+                if (artist != null) {
+                    boolean unknown = artist.isEmpty();
+                    selection = MediosEntry.COLUMN_MUSIC_ARTIST
+                            + (unknown ? " IS NULL" : " = ? COLLATE NOCASE");
+                    selectionArgs = unknown ? null : new String[] { artist };
+                }
                 //Query the table directly with the given projection, selection, selection arguments, and sort order.
                 // The cursor could contain multiple rows of the music table.
                 cursor = database.query(
@@ -101,12 +113,28 @@ public class MediosProvider extends ContentProvider {
                         sortOrder);
                 break;
 
+            case ARTISTS:
+                // Unknown artists go last
+                cursor = database.query(
+                        MediosEntry.TABLE_NAME,
+                        new String[] {
+                                "MIN(" + MediosEntry._ID + ") AS " + MediosEntry._ID,
+                                MediosEntry.COLUMN_MUSIC_ARTIST,
+                                "COUNT(*) AS " + ArtistEntry.COLUMN_SONG_COUNT
+                        },
+                        null,
+                        null,
+                        MediosEntry.COLUMN_MUSIC_ARTIST + " COLLATE NOCASE",
+                        null,
+                        MediosEntry.COLUMN_MUSIC_ARTIST + " IS NULL, "
+                                + MediosEntry.COLUMN_MUSIC_ARTIST + " COLLATE LOCALIZED");
+                break;
+
             default:
                 throw new IllegalArgumentException("Cannot query unknown URI " + uri);
         }
-        // Set notification URI on the Cursor, so we know what content URI the Cursor was created for.
-        // If the data at this URI changes, then we know we need to update the Cursor.
-        cursor.setNotificationUri(getContext().getContentResolver(), uri);
+        // Everything is read from the music table, so update the Cursor when any song changes.
+        cursor.setNotificationUri(getContext().getContentResolver(), MediosEntry.CONTENT_URI);
         return cursor;
     }
 
@@ -181,6 +209,8 @@ public class MediosProvider extends ContentProvider {
                 return MediosEntry.CONTENT_LIST_TYPE;
             case MUSIC_ID:
                 return MediosEntry.CONTENT_ITEM_TYPE;
+            case ARTISTS:
+                return ArtistEntry.CONTENT_LIST_TYPE;
             default:
                 throw new IllegalStateException("Unknown URI " + uri + " with match " + match);
         }

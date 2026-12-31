@@ -199,7 +199,7 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
                 MediosEntry.COLUMN_MUSIC_PATH
         };
         List<MediaItem> playlist = new ArrayList<>();
-        try (Cursor cursor = getContentResolver().query(MediosEntry.CONTENT_URI, projection,
+        try (Cursor cursor = getContentResolver().query(getIntent().getData(), projection,
                 null, null, MediosEntry.SORT_ORDER)) {
             while (cursor.moveToNext()) {
                 Uri uri = Uri.fromFile(new File(cursor.getString(3)));

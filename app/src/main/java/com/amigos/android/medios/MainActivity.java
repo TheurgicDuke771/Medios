@@ -1,30 +1,32 @@
 package com.amigos.android.medios;
 
-import android.app.LoaderManager;
-import android.content.CursorLoader;
 import android.content.Intent;
-import android.content.Loader;
-import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.amigos.android.medios.data.MediosContract.MediosEntry;
+import com.google.android.material.tabs.TabLayoutMediator;
 
-public class MainActivity extends AppCompatActivity implements LoaderManager.LoaderCallbacks<Cursor>{
-    private static final int MEDIOS_LOADER =0;
-    MediosCursorAdapter mediosCursorAdapter;
+/** The music library, with a tab for each way to browse it. */
+public class MainActivity extends AppCompatActivity {
+    private static final int[] TAB_TITLES = {R.string.tab_songs, R.string.tab_artists};
+
     private SongScanViewModel songScan;
-    private TextView emptyView;
+    private ViewPager2 pager;
+    private TextView messageView;
 
     // onResume() runs after the dialog closes and handles the result
     private final ActivityResultLauncher<String> permissionRequest = registerForActivityResult(
@@ -36,34 +38,16 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
         setContentView(R.layout.activity_main);
         SystemBarInsets.applyAsPadding(findViewById(android.R.id.content));
 
-        ListView mediosListView = (ListView) findViewById(R.id.lvPlaylist);
+        pager = findViewById(R.id.pager);
+        pager.setAdapter(new TabAdapter(this));
+        new TabLayoutMediator(findViewById(R.id.tabs), pager,
+                (tab, position) -> tab.setText(TAB_TITLES[position])).attach();
 
-        mediosCursorAdapter = new MediosCursorAdapter(this, null);
-        mediosListView.setAdapter(mediosCursorAdapter);
-
-        emptyView = findViewById(R.id.emptyView);
-        emptyView.setOnClickListener(v -> openAppSettings());
-        mediosListView.setEmptyView(emptyView);
-
-        mediosListView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> adapterView, View view, int position, long id) {
-                Intent intent = new Intent(MainActivity.this, Player.class);
-
-                // Send the ID, as the position changes if a scan adds songs
-                intent.putExtra(Player.EXTRA_SONG_ID, id);
-
-                //Launch the Player activity
-                startActivity(intent);
-            }
-        });
+        messageView = findViewById(R.id.message);
+        messageView.setOnClickListener(v -> openAppSettings());
 
         songScan = new ViewModelProvider(this).get(SongScanViewModel.class);
-        songScan.getSongCount().observe(this,
-                count -> emptyView.setText(count == 0 ? getString(R.string.no_songs) : null));
-
-        //kickoff the loader
-        getLoaderManager().initLoader(MEDIOS_LOADER, null, this);
+        songScan.getSongCount().observe(this, count -> updateMessage());
 
         if (savedInstanceState == null && !AudioPermission.isGranted(this)) {
             permissionRequest.launch(AudioPermission.NAME);
@@ -74,13 +58,21 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
     protected void onResume() {
         super.onResume();
         // Runs on launch, after the permission dialog, and on return from the settings screen
-        boolean granted = AudioPermission.isGranted(this);
-        emptyView.setClickable(!granted);
-        if (granted) {
+        if (AudioPermission.isGranted(this)) {
             songScan.start();
-        } else {
-            emptyView.setText(R.string.permission_needed);
         }
+        updateMessage();
+    }
+
+    /** Shows a message instead of the library if there are no songs, or no access to them. */
+    private void updateMessage() {
+        boolean granted = AudioPermission.isGranted(this);
+        Integer songCount = songScan.getSongCount().getValue();
+        boolean noSongs = songCount != null && songCount == 0;
+        messageView.setText(granted ? R.string.no_songs : R.string.permission_needed);
+        messageView.setClickable(!granted);
+        messageView.setVisibility(!granted || noSongs ? View.VISIBLE : View.GONE);
+        pager.setVisibility(!granted || noSongs ? View.GONE : View.VISIBLE);
     }
 
     private void openAppSettings() {
@@ -88,30 +80,22 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
                 Uri.fromParts("package", getPackageName(), null)));
     }
 
-    @Override
-    public Loader<Cursor> onCreateLoader(int i, Bundle bundle) {
-        // Define a projection that specifies the columns from the table we care about.
-        String[] projection = {
-                MediosEntry._ID,
-                MediosEntry.COLUMN_MUSIC_TITLE,
-                MediosEntry.COLUMN_MUSIC_ARTIST
-        };
+    private static class TabAdapter extends FragmentStateAdapter {
+        TabAdapter(FragmentActivity activity) {
+            super(activity);
+        }
 
-        return new CursorLoader(this,
-                MediosEntry.CONTENT_URI,
-                projection,
-                null,
-                null,
-                MediosEntry.SORT_ORDER);
-    }
+        @NonNull
+        @Override
+        public Fragment createFragment(int position) {
+            return TAB_TITLES[position] == R.string.tab_artists
+                    ? new ArtistListFragment()
+                    : SongListFragment.newInstance(MediosEntry.CONTENT_URI);
+        }
 
-    @Override
-    public void onLoadFinished(Loader<Cursor> loader, Cursor data) {
-        mediosCursorAdapter.swapCursor(data);
-    }
-
-    @Override
-    public void onLoaderReset(Loader<Cursor> loader) {
-        mediosCursorAdapter.swapCursor(null);
+        @Override
+        public int getItemCount() {
+            return TAB_TITLES.length;
+        }
     }
 }
