@@ -50,8 +50,8 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
             public void onItemClick(AdapterView<?> adapterView, View view, int position, long id) {
                 Intent intent = new Intent(MainActivity.this, Player.class);
 
-                //Send the position to the Player activity
-                intent.putExtra("pos", position);
+                // Send the ID, as the position changes if a scan adds songs
+                intent.putExtra(Player.EXTRA_SONG_ID, id);
 
                 //Launch the Player activity
                 startActivity(intent);
@@ -102,7 +102,7 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
                 projection,
                 null,
                 null,
-                null);
+                MediosEntry.SORT_ORDER);
     }
 
     @Override

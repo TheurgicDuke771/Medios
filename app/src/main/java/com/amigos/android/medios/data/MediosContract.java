@@ -60,5 +60,9 @@ public final class MediosContract {
         public static final String COLUMN_MUSIC_GENRE = "genre";
         public static final String COLUMN_MUSIC_YEAR = "year";
         public static final String COLUMN_MUSIC_DURATION = "duration";
+
+        /** A to Z in the phone's language, ignoring case. Songs with the same title go by artist. */
+        public static final String SORT_ORDER = COLUMN_MUSIC_TITLE + " COLLATE LOCALIZED, "
+                + COLUMN_MUSIC_ARTIST + " COLLATE LOCALIZED, " + _ID;
     }
 }

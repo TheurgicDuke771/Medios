@@ -40,6 +40,7 @@ import java.util.concurrent.TimeUnit;
 
 /** The now playing screen: a remote control for {@link PlaybackService}. */
 public class Player extends AppCompatActivity implements View.OnClickListener, View.OnLongClickListener, View.OnTouchListener {
+    static final String EXTRA_SONG_ID = "songId";
     private static final String STATE_PLAY_REQUESTED = "playRequested";
 
     private ListenableFuture<MediaController> controllerFuture;
@@ -112,7 +113,7 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         timer2 = (TextView) findViewById(R.id.timer2);
 
         playRequested = savedInstanceState == null
-                ? getIntent().hasExtra("pos")
+                ? getIntent().hasExtra(EXTRA_SONG_ID)
                 : savedInstanceState.getBoolean(STATE_PLAY_REQUESTED);
 
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -176,7 +177,8 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         controller = connected;
         if (playRequested) {
             playRequested = false;
-            controller.setMediaItems(loadPlaylist(), getIntent().getIntExtra("pos", 0), 0);
+            List<MediaItem> playlist = loadPlaylist();
+            controller.setMediaItems(playlist, findRequestedSong(playlist), 0);
             controller.prepare();
             controller.play();
         } else if (controller.getMediaItemCount() == 0) {
@@ -197,7 +199,8 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
                 MediosEntry.COLUMN_MUSIC_PATH
         };
         List<MediaItem> playlist = new ArrayList<>();
-        try (Cursor cursor = getContentResolver().query(MediosEntry.CONTENT_URI, projection, null, null, null)) {
+        try (Cursor cursor = getContentResolver().query(MediosEntry.CONTENT_URI, projection,
+                null, null, MediosEntry.SORT_ORDER)) {
             while (cursor.moveToNext()) {
                 Uri uri = Uri.fromFile(new File(cursor.getString(3)));
                 playlist.add(new MediaItem.Builder()
@@ -211,6 +214,16 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
             }
         }
         return playlist;
+    }
+
+    private int findRequestedSong(List<MediaItem> playlist) {
+        String mediaId = String.valueOf(getIntent().getLongExtra(EXTRA_SONG_ID, -1));
+        for (int i = 0; i < playlist.size(); i++) {
+            if (playlist.get(i).mediaId.equals(mediaId)) {
+                return i;
+            }
+        }
+        return 0;
     }
 
     /** Goes back to the song list, which is missing if this was opened from the notification. */
