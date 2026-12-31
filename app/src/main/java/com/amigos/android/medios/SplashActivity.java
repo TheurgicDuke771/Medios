@@ -1,7 +1,7 @@
 package com.amigos.android.medios;
 
 import android.content.Intent;
-import android.support.v7.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatActivity;
 
 /**
  * Created by Arijit on 07-07-2017.
