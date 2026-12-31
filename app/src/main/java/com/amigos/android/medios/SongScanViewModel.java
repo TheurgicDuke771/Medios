@@ -8,6 +8,9 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -16,15 +19,15 @@ import java.util.concurrent.Executors;
 public class SongScanViewModel extends AndroidViewModel {
     private final MutableLiveData<Integer> songCount = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    /** The hidden folders at the last scan, or null before the first one. */
-    private Set<String> hiddenFolders;
+    /** What the last scan was based on, or null before the first one. */
+    private List<Object> scanned;
     private volatile boolean hasHiddenSongs;
 
     public SongScanViewModel(@NonNull Application application) {
         super(application);
     }
 
-    /** The number of songs in the list, once the scan is done. */
+    /** The number of songs in the list, or null while it's empty and the scan is not done. */
     LiveData<Integer> getSongCount() {
         return songCount;
     }
@@ -34,16 +37,31 @@ public class SongScanViewModel extends AndroidViewModel {
         return hasHiddenSongs;
     }
 
-    /**
-     * Starts the scan, unless this screen has already done so with the same hidden folders. Needs
-     * {@link AudioPermission}.
-     */
+    /** Starts the scan, unless this screen has already done so and no settings have changed. */
     void start() {
-        Set<String> hidden = HiddenFolders.load(getApplication());
-        if (!hidden.equals(hiddenFolders)) {
-            hiddenFolders = hidden;
-            executor.execute(() -> scan(hidden));
+        Application context = getApplication();
+        boolean phoneAllowed = AudioPermission.isGranted(context);
+        Set<String> hidden = HiddenFolders.load(context);
+        EmbyServer server = EmbyServer.load(context);
+        List<Object> settings = Arrays.asList(phoneAllowed, hidden, String.valueOf(server));
+        if (settings.equals(scanned)) {
+            return;
         }
+        scanned = settings;
+        songCount.setValue(null);
+        executor.execute(() -> {
+            List<MusicSource> sources = new ArrayList<>();
+            PhoneMusicSource phone = new PhoneMusicSource(context.getContentResolver(), hidden);
+            if (phoneAllowed) {
+                sources.add(phone);
+            }
+            if (server != null) {
+                sources.add(new EmbyMusicSource(context, server));
+            }
+            scan(context.getContentResolver(), sources);
+            hasHiddenSongs = phone.hasHiddenSongs();
+            songCount.postValue(SongLibrary.countSongs(context.getContentResolver()));
+        });
     }
 
     @Override
@@ -51,11 +69,15 @@ public class SongScanViewModel extends AndroidViewModel {
         executor.shutdown();
     }
 
-    private void scan(Set<String> hidden) {
-        ContentResolver resolver = getApplication().getContentResolver();
-        PhoneMusicSource phone = new PhoneMusicSource(resolver, hidden);
-        SongLibrary.update(resolver, phone);
-        hasHiddenSongs = phone.hasHiddenSongs();
-        songCount.postValue(SongLibrary.countSongs(resolver));
+    private void scan(ContentResolver resolver, List<MusicSource> sources) {
+        SongLibrary.removeOtherSources(resolver, sources);
+        for (MusicSource source : sources) {
+            // Servers can take a while, so show the songs that are there already
+            int count = SongLibrary.countSongs(resolver);
+            if (count > 0) {
+                songCount.postValue(count);
+            }
+            SongLibrary.update(resolver, source);
+        }
     }
 }

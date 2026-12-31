@@ -1,6 +1,7 @@
 package com.amigos.android.medios;
 
 import android.content.ComponentName;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.BitmapFactory;
@@ -30,6 +31,7 @@ import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionToken;
 
 import com.amigos.android.medios.data.MediosContract.MediosEntry;
+import com.bumptech.glide.Glide;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.ArrayList;
@@ -195,19 +197,23 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
                 MediosEntry._ID,
                 MediosEntry.COLUMN_MUSIC_TITLE,
                 MediosEntry.COLUMN_MUSIC_ARTIST,
-                MediosEntry.COLUMN_MUSIC_URI
+                MediosEntry.COLUMN_MUSIC_URI,
+                MediosEntry.COLUMN_MUSIC_COVER
         };
         List<MediaItem> playlist = new ArrayList<>();
         try (Cursor cursor = getContentResolver().query(getIntent().getData(), projection,
                 null, null, null)) {
             while (cursor.moveToNext()) {
                 Uri uri = Uri.parse(cursor.getString(3));
+                // Files have their cover inside
+                String cover = isFile(uri) ? null : cursor.getString(4);
                 playlist.add(new MediaItem.Builder()
                         .setMediaId(cursor.getString(0))
                         .setRequestMetadata(new MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
                         .setMediaMetadata(new MediaMetadata.Builder()
                                 .setTitle(cursor.getString(1))
                                 .setArtist(cursor.getString(2))
+                                .setArtworkUri(cover == null ? null : Uri.parse(cover))
                                 .build())
                         .build());
             }
@@ -264,11 +270,24 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         if (song != null && !song.mediaId.equals(shownMediaId)) {
             shownMediaId = song.mediaId;
             setTitle(song.mediaMetadata.title);
-            showAlbumArt(song.requestMetadata.mediaUri);
+            if (isFile(song.requestMetadata.mediaUri)) {
+                showAlbumArt(song.requestMetadata.mediaUri);
+            } else {
+                Glide.with(this).load(song.mediaMetadata.artworkUri)
+                        .placeholder(R.drawable.defaultalbumart)
+                        .error(R.drawable.defaultalbumart)
+                        .into(sImage);
+            }
         }
     }
 
+    private static boolean isFile(Uri song) {
+        return ContentResolver.SCHEME_FILE.equals(song.getScheme());
+    }
+
     private void showAlbumArt(Uri songUri) {
+        // The cover of the previous song may still be loading
+        Glide.with(this).clear(sImage);
         byte[] artBytes = null;
         MediaMetadataRetriever mmr = new MediaMetadataRetriever();
         try {

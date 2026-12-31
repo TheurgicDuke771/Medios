@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--For Android 11 and earlier. Leaves out the access token of the server.-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="medios-server.xml" />
+    <exclude domain="sharedpref" path="medios-device.xml" />
+</full-backup-content>

@@ -29,6 +29,22 @@
     <string name="no_songs">No songs found</string>
     <string name="permission_needed">Medios needs access to your music. Tap to open settings.</string>
 
+    <string name="loading_songs">Looking for songs…</string>
+    <string name="emby_server">Emby server</string>
+    <string name="server_introduction">Sign in to your Emby server to see its songs together with those on your phone.</string>
+    <string name="server_address">Server address, such as 192.168.1.5:8096</string>
+    <string name="server_user">User name</string>
+    <string name="server_password">Password</string>
+    <string name="server_sign_in">Sign in</string>
+    <string name="server_sign_out">Sign out</string>
+    <!--For example: Signed in to Home server as Alex-->
+    <string name="server_signed_in">Signed in to %1$s as %2$s. Its songs are in your song list. To play them, your phone has to be able to reach the server.</string>
+    <string name="server_required">Please fill this in</string>
+    <string name="server_not_found">Can\'t find an Emby server at this address. Check the address, that the server is on, and that your phone is on the same network.</string>
+    <string name="server_no_permission">Can\'t find an Emby server at this address. Medios may need access to devices on your network, which you can allow in Android\'s settings.</string>
+    <string name="server_wrong_login">The user name or password is wrong.</string>
+    <string name="server_insecure">This server is outside your home network, so its address has to start with https. Otherwise, others could see your password.</string>
+
     <string name="intro_welcome_title">Do you love music?</string>
     <string name="intro_welcome_description">Medios plays the songs on your phone.</string>
     <string name="intro_welcome_button">Let\'s start</string>

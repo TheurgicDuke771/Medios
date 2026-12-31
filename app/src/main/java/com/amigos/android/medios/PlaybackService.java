@@ -2,6 +2,7 @@ package com.amigos.android.medios;
 
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.net.Uri;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -11,14 +12,20 @@ import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DataSpec;
+import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.datasource.ResolvingDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -30,6 +37,7 @@ public class PlaybackService extends MediaSessionService {
 
     private MediaSession mediaSession;
 
+    @OptIn(markerClass = UnstableApi.class) // For findServerSong()
     @Override
     public void onCreate() {
         super.onCreate();
@@ -38,9 +46,11 @@ public class PlaybackService extends MediaSessionService {
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .build();
         ExoPlayer player = new ExoPlayer.Builder(this)
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(new ResolvingDataSource.Factory(
+                        new DefaultDataSource.Factory(this), this::findServerSong)))
                 .setAudioAttributes(music, /* handleAudioFocus= */ true)
                 .setHandleAudioBecomingNoisy(true)
-                .setWakeMode(C.WAKE_MODE_LOCAL)
+                .setWakeMode(C.WAKE_MODE_NETWORK)
                 .setSeekBackIncrementMs(SKIP_MS)
                 .setSeekForwardIncrementMs(SKIP_MS)
                 .build();
@@ -53,6 +63,23 @@ public class PlaybackService extends MediaSessionService {
                 .setSessionActivity(openPlayer)
                 .setCallback(new SessionCallback())
                 .build();
+    }
+
+    /** Turns an address from {@link EmbyMusicSource} into the real one. Leaves others as they are. */
+    @OptIn(markerClass = UnstableApi.class)
+    private DataSpec findServerSong(DataSpec song) throws IOException {
+        if (!EmbyMusicSource.SCHEME.equals(song.uri.getScheme())) {
+            return song;
+        }
+        EmbyServer server = EmbyServer.load(this);
+        if (server == null || !server.id.equals(song.uri.getAuthority())) {
+            throw new IOException("Not signed in to the server of this song");
+        }
+        ServerAddress.checkSecure(server.url);
+        return song
+                .withUri(Uri.parse(EmbyClient.getStreamUrl(server, song.uri.getLastPathSegment())))
+                .withAdditionalHeaders(
+                        Collections.singletonMap(EmbyClient.TOKEN_HEADER, server.token));
     }
 
     @Nullable

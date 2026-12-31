@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--For Android 12 and later. Leaves out the access token of the server.-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="medios-server.xml" />
+        <exclude domain="sharedpref" path="medios-device.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="medios-server.xml" />
+        <exclude domain="sharedpref" path="medios-device.xml" />
+    </device-transfer>
+</data-extraction-rules>
