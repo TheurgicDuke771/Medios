@@ -12,15 +12,16 @@
     <string name="no_songs">No songs found</string>
     <string name="permission_needed">Medios needs access to your music. Tap to open settings.</string>
 
-    <string name="intro_welcome_title">Do you love Music?</string>
-    <string name="intro_welcome_description">Try Medios</string>
+    <string name="intro_welcome_title">Do you love music?</string>
+    <string name="intro_welcome_description">Medios plays the songs on your phone.</string>
     <string name="intro_welcome_button">Let\'s start</string>
-    <string name="intro_welcome_message">But before that, we need a small help</string>
-    <string name="intro_permission_title">We need some permissions</string>
-    <string name="intro_permission_description">to play music</string>
-    <string name="intro_permission_button">Ok then?</string>
-    <string name="intro_permission_message">Yup! That\'s all we need</string>
-    <string name="intro_done_title">That\'s it</string>
-    <string name="intro_done_description">Would you like to try?</string>
-    <string name="intro_done_button">Get started</string>
+    <string name="intro_permission_title">One quick thing</string>
+    <string name="intro_permission_description">Medios needs access to your music to find your songs.</string>
+    <string name="intro_permission_button">Allow access</string>
+    <string name="intro_granted_title">You\'re all set</string>
+    <string name="intro_granted_description">Enjoy your music.</string>
+    <string name="intro_granted_button">Start listening</string>
+    <string name="intro_denied_title">Almost there</string>
+    <string name="intro_denied_description">Medios can\'t find your songs without access. You can allow it on the next screen.</string>
+    <string name="intro_denied_button">Continue</string>
 </resources>
