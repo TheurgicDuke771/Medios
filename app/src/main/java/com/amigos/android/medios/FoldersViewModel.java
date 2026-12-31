@@ -72,7 +72,7 @@ public class FoldersViewModel extends AndroidViewModel {
         try (Cursor cursor = context.getContentResolver().query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 new String[] {MediaStore.Audio.Media.DATA},
-                SongScanViewModel.IS_SONG, null, null)) {
+                PhoneMusicSource.IS_SONG, null, null)) {
             while (cursor != null && cursor.moveToNext()) {
                 songsDirectlyIn.merge(new File(cursor.getString(0)).getParent(), 1, Integer::sum);
             }

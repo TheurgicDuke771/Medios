@@ -59,16 +59,24 @@ public final class MediosContract {
         public static final String _ID = BaseColumns._ID;
         public static final String COLUMN_MUSIC_TITLE = "title";
         public static final String COLUMN_MUSIC_ALBUM = "album";
-        /** Android's ID for the album, as different albums can have the same name. */
+        /** The source's ID for the album, as different albums can have the same name. */
         public static final String COLUMN_MUSIC_ALBUM_ID = "album_id";
         public static final String COLUMN_MUSIC_ALBUM_ARTIST = "album_artist";
         /** The track number, plus 1000 times the disc number if there is one. */
         public static final String COLUMN_MUSIC_TRACK = "track";
-        public static final String COLUMN_MUSIC_PATH = "path";
+        /** Where to play the song from, such as the address of a file on the phone. */
+        public static final String COLUMN_MUSIC_URI = "uri";
+        /** The place that the song comes from, such as {@link #SOURCE_PHONE}. */
+        public static final String COLUMN_MUSIC_SOURCE = "source";
+        /** Where to load the album cover from. It may turn out not to exist. */
+        public static final String COLUMN_MUSIC_COVER = "cover";
         public static final String COLUMN_MUSIC_ARTIST = "artist";
         public static final String COLUMN_MUSIC_GENRE = "genre";
         public static final String COLUMN_MUSIC_YEAR = "year";
         public static final String COLUMN_MUSIC_DURATION = "duration";
+
+        /** The {@link #COLUMN_MUSIC_SOURCE} of files on the phone. */
+        public static final String SOURCE_PHONE = "phone";
 
         /** A to Z in the phone's language, ignoring case. Songs with the same title go by artist. */
         static final String SORT_ORDER = COLUMN_MUSIC_TITLE + " COLLATE LOCALIZED, "
@@ -92,9 +100,9 @@ public final class MediosContract {
         }
 
         /** The URI for one album's songs, which are in track order. */
-        public static Uri songsByAlbum(long albumId) {
+        public static Uri songsByAlbum(String albumId) {
             return CONTENT_URI.buildUpon()
-                    .appendQueryParameter(PARAM_ALBUM, String.valueOf(albumId))
+                    .appendQueryParameter(PARAM_ALBUM, albumId)
                     .build();
         }
     }

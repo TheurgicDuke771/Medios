@@ -161,6 +161,8 @@ public class MediosProvider extends ContentProvider {
                                 "MIN(" + MediosEntry._ID + ") AS " + MediosEntry._ID,
                                 MediosEntry.COLUMN_MUSIC_ALBUM_ID,
                                 MediosEntry.COLUMN_MUSIC_ALBUM,
+                                "MIN(" + MediosEntry.COLUMN_MUSIC_COVER + ") AS "
+                                        + MediosEntry.COLUMN_MUSIC_COVER,
                                 MAIN_ARTIST + " AS " + AlbumEntry.COLUMN_ARTIST,
                                 "COUNT(DISTINCT " + MediosEntry.COLUMN_MUSIC_ARTIST
                                         + " COLLATE NOCASE) AS " + AlbumEntry.COLUMN_ARTIST_COUNT

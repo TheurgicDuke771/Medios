@@ -32,7 +32,6 @@ import androidx.media3.session.SessionToken;
 import com.amigos.android.medios.data.MediosContract.MediosEntry;
 import com.google.common.util.concurrent.ListenableFuture;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -196,13 +195,13 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
                 MediosEntry._ID,
                 MediosEntry.COLUMN_MUSIC_TITLE,
                 MediosEntry.COLUMN_MUSIC_ARTIST,
-                MediosEntry.COLUMN_MUSIC_PATH
+                MediosEntry.COLUMN_MUSIC_URI
         };
         List<MediaItem> playlist = new ArrayList<>();
         try (Cursor cursor = getContentResolver().query(getIntent().getData(), projection,
                 null, null, null)) {
             while (cursor.moveToNext()) {
-                Uri uri = Uri.fromFile(new File(cursor.getString(3)));
+                Uri uri = Uri.parse(cursor.getString(3));
                 playlist.add(new MediaItem.Builder()
                         .setMediaId(cursor.getString(0))
                         .setRequestMetadata(new MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())

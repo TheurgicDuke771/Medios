@@ -12,7 +12,7 @@ import com.amigos.android.medios.data.MediosContract.*;
 public class MediosDbHelper extends SQLiteOpenHelper {
 
     public static final String DATABASE_NAME = "music.db";
-    private static final int DATABASE_VERSION = 3;
+    private static final int DATABASE_VERSION = 4;
 
     public MediosDbHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -23,9 +23,11 @@ public class MediosDbHelper extends SQLiteOpenHelper {
         String SQL_CREATE_MUSIC_TABLE =  "CREATE TABLE " + MediosEntry.TABLE_NAME + " ("
                 + MediosEntry._ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
                 + MediosEntry.COLUMN_MUSIC_TITLE + " TEXT NOT NULL, "
-                + MediosEntry.COLUMN_MUSIC_PATH + " TEXT NOT NULL UNIQUE ON CONFLICT IGNORE, "
+                + MediosEntry.COLUMN_MUSIC_URI + " TEXT NOT NULL UNIQUE ON CONFLICT IGNORE, "
+                + MediosEntry.COLUMN_MUSIC_SOURCE + " TEXT NOT NULL, "
+                + MediosEntry.COLUMN_MUSIC_COVER + " TEXT, "
                 + MediosEntry.COLUMN_MUSIC_ALBUM + " TEXT, "
-                + MediosEntry.COLUMN_MUSIC_ALBUM_ID + " INTEGER, "
+                + MediosEntry.COLUMN_MUSIC_ALBUM_ID + " TEXT, "
                 + MediosEntry.COLUMN_MUSIC_ALBUM_ARTIST + " TEXT, "
                 + MediosEntry.COLUMN_MUSIC_TRACK + " INTEGER, "
                 + MediosEntry.COLUMN_MUSIC_ARTIST + " TEXT, "
@@ -41,7 +43,7 @@ public class MediosDbHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Everything in the table comes from Android's index, so the next scan adds it all again
+        // Everything in the table comes from the music sources, so the next scan adds it all again
         db.execSQL("DROP TABLE " + MediosEntry.TABLE_NAME);
         onCreate(db);
     }
