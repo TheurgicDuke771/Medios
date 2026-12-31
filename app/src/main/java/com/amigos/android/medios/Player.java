@@ -9,7 +9,6 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
-import android.support.v7.app.AppCompatActivity;
 import android.view.HapticFeedbackConstants;
 import android.view.MenuItem;
 import android.view.MotionEvent;
@@ -18,6 +17,9 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+
 import java.util.concurrent.TimeUnit;
 import com.amigos.android.medios.data.MediosContract.*;
 
@@ -85,6 +87,7 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_player);
+        SystemBarInsets.applyAsPadding(findViewById(android.R.id.content));
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         btPlay = (ImageButton) findViewById(R.id.btPlay);
         btNxt = (ImageButton) findViewById(R.id.btNxt);
@@ -207,50 +210,42 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
     @Override
     public void onClick(View v) {
         int id = v.getId();
-        switch (id) {
-            case R.id.btPlay:
-                if (mp.isPlaying()) {
-                    btPlay.setImageResource(R.drawable.ic_media_play);
-                    mp.pause();
-                } else {
-                    btPlay.setImageResource(R.drawable.ic_media_pause);
-                    mp.start();
-                }
-                break;
-            case R.id.btNxt:
-                if (onLongClickSoNoClick)
-                    break;
-                mp.stop();
-                mp.reset();
-                mp.release();
-                position = (position + 1) % cursor.getCount();
-                cursor.moveToPosition(position);
-                songPathColumnIndex = cursor.getColumnIndex(MediosEntry.COLUMN_MUSIC_PATH);
-                songPath = cursor.getString(songPathColumnIndex);
-                uri = Uri.parse(songPath);
-                mp = MediaPlayer.create(getApplicationContext(), uri);
-                mp.start();
-                sb.setMax(mp.getDuration());
-                onSongChange();
+        if (id == R.id.btPlay) {
+            if (mp.isPlaying()) {
+                btPlay.setImageResource(R.drawable.ic_media_play);
+                mp.pause();
+            } else {
                 btPlay.setImageResource(R.drawable.ic_media_pause);
-                break;
-            case R.id.btPv:
-                if (onLongClickSoNoClick)
-                    break;
-                mp.stop();
-                mp.reset();
-                mp.release();
-                position = (position - 1 < 0) ? cursor.getCount() - 1 : position - 1;
-                cursor.moveToPosition(position);
-                songPathColumnIndex = cursor.getColumnIndex(MediosEntry.COLUMN_MUSIC_PATH);
-                songPath = cursor.getString(songPathColumnIndex);
-                uri = Uri.parse(songPath);
-                mp = MediaPlayer.create(getApplicationContext(), uri);
                 mp.start();
-                sb.setMax(mp.getDuration());
-                onSongChange();
-                btPlay.setImageResource(R.drawable.ic_media_pause);
-                break;
+            }
+        } else if (id == R.id.btNxt && !onLongClickSoNoClick) {
+            mp.stop();
+            mp.reset();
+            mp.release();
+            position = (position + 1) % cursor.getCount();
+            cursor.moveToPosition(position);
+            songPathColumnIndex = cursor.getColumnIndex(MediosEntry.COLUMN_MUSIC_PATH);
+            songPath = cursor.getString(songPathColumnIndex);
+            uri = Uri.parse(songPath);
+            mp = MediaPlayer.create(getApplicationContext(), uri);
+            mp.start();
+            sb.setMax(mp.getDuration());
+            onSongChange();
+            btPlay.setImageResource(R.drawable.ic_media_pause);
+        } else if (id == R.id.btPv && !onLongClickSoNoClick) {
+            mp.stop();
+            mp.reset();
+            mp.release();
+            position = (position - 1 < 0) ? cursor.getCount() - 1 : position - 1;
+            cursor.moveToPosition(position);
+            songPathColumnIndex = cursor.getColumnIndex(MediosEntry.COLUMN_MUSIC_PATH);
+            songPath = cursor.getString(songPathColumnIndex);
+            uri = Uri.parse(songPath);
+            mp = MediaPlayer.create(getApplicationContext(), uri);
+            mp.start();
+            sb.setMax(mp.getDuration());
+            onSongChange();
+            btPlay.setImageResource(R.drawable.ic_media_pause);
         }
         onLongClickSoNoClick = false;
         if (updateSeekBar.getState() == Thread.State.NEW) {
@@ -263,13 +258,10 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
     public boolean onLongClick(View v) {
         int id = v.getId();
         v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-        switch (id) {
-            case R.id.btNxt:
-                mAutoIncrement = true;
-                break;
-            case R.id.btPv:
-                mAutoDecrement = true;
-                break;
+        if (id == R.id.btNxt) {
+            mAutoIncrement = true;
+        } else if (id == R.id.btPv) {
+            mAutoDecrement = true;
         }
         onLongClickSoNoClick = true;
         repeatUpdateHandler.post(new RptUpdater());

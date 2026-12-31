@@ -1,7 +1,6 @@
 package com.amigos.android.medios;
 
 import android.app.LoaderManager;
-import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.CursorLoader;
 import android.content.Intent;
@@ -11,10 +10,15 @@ import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
-import android.support.v7.app.AppCompatActivity;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ListView;
+import android.widget.TextView;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
 
 import com.amigos.android.medios.data.MediosContract.MediosEntry;
 
@@ -26,12 +30,72 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
     MediosCursorAdapter mediosCursorAdapter;
     String[] songName, artist, album, genre, absolutePath;
     MediaMetadataRetriever mediaMetadataRetriever;
+    private TextView emptyView;
+    private boolean songsLoaded = false;
+
+    // onResume() runs after the dialog closes and handles the result
+    private final ActivityResultLauncher<String> permissionRequest = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {});
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        SystemBarInsets.applyAsPadding(findViewById(android.R.id.content));
 
+        ListView mediosListView = (ListView) findViewById(R.id.lvPlaylist);
+
+        mediosCursorAdapter = new MediosCursorAdapter(this, null);
+        mediosListView.setAdapter(mediosCursorAdapter);
+
+        emptyView = findViewById(R.id.emptyView);
+        emptyView.setOnClickListener(v -> openAppSettings());
+        mediosListView.setEmptyView(emptyView);
+
+        mediosListView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override
+            public void onItemClick(AdapterView<?> adapterView, View view, int position, long id) {
+                Intent intent = new Intent(MainActivity.this, Player.class);
+
+                //Send the position to the Player activity
+                intent.putExtra("pos", position);
+
+                //Launch the Player activity
+                startActivity(intent);
+            }
+        });
+
+        //kickoff the loader
+        getLoaderManager().initLoader(MEDIOS_LOADER, null, this);
+
+        if (savedInstanceState == null && !AudioPermission.isGranted(this)) {
+            permissionRequest.launch(AudioPermission.NAME);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Runs on launch, after the permission dialog, and on return from the settings screen
+        loadSongsIfPermitted();
+    }
+
+    private void loadSongsIfPermitted() {
+        boolean granted = AudioPermission.isGranted(this);
+        emptyView.setText(granted ? R.string.no_songs : R.string.permission_needed);
+        emptyView.setClickable(!granted);
+        if (granted && !songsLoaded) {
+            songsLoaded = true;
+            loadSongs();
+        }
+    }
+
+    private void openAppSettings() {
+        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", getPackageName(), null)));
+    }
+
+    private void loadSongs() {
         final ArrayList<File> mySongs = findSongs(Environment.getExternalStorageDirectory());
 
         songName = new String[mySongs.size()];
@@ -68,27 +132,6 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
             genre[i] = mediaMetadataRetriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE);
         }*/
 
-        ListView mediosListView = (ListView) findViewById(R.id.lvPlaylist);
-
-        mediosCursorAdapter = new MediosCursorAdapter(this, null);
-        mediosListView.setAdapter(mediosCursorAdapter);
-
-        mediosListView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> adapterView, View view, int position, long id) {
-                Intent intent = new Intent(MainActivity.this, Player.class);
-
-                //Send the position to the Player activity
-                intent.putExtra("pos", position);
-
-                //Launch the Player activity
-                startActivity(intent);
-            }
-        });
-
-        //kickoff the loader
-        getLoaderManager().initLoader(MEDIOS_LOADER, null, this);
-
         //Insert Songs
         insertMedia();
     }
@@ -96,6 +139,10 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
     public ArrayList<File> findSongs(File root) {
         ArrayList<File> al = new ArrayList<>();
         File[] files = root.listFiles();
+        if (files == null) {
+            // Scoped storage hides some directories, e.g. Android/data
+            return al;
+        }
         for (File singleFile : files) {
             if (singleFile.isDirectory() && !singleFile.isHidden()) {
                 al.addAll(findSongs(singleFile));
