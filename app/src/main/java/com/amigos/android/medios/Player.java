@@ -9,6 +9,7 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.view.HapticFeedbackConstants;
 import android.view.MenuItem;
 import android.view.MotionEvent;
@@ -37,34 +38,27 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
     MediaMetadataRetriever mmr;
     Bitmap bm;
 
-    private Handler repeatUpdateHandler = new Handler();
+    private Handler repeatUpdateHandler = new Handler(Looper.getMainLooper());
     private boolean mAutoIncrement = false;
     private boolean mAutoDecrement = false;
     static int REP_DELAY = 50;
     private boolean onLongClickSoNoClick = false;
 
+    /** Refreshes the seek bar and elapsed time on the main thread every half second. */
+    private final Runnable updateSeekBar = new Runnable() {
+        @Override
+        public void run() {
+            int currentPosition = mp.getCurrentPosition();
+            sb.setProgress(currentPosition);
+            timer1.setText(time(currentPosition));
+            repeatUpdateHandler.postDelayed(this, 500);
+        }
+    };
+
     /**
      * This listener gets triggered when the {@link MediaPlayer} has completed
      * playing the audio file.
      */
-
-    Thread updateSeekBar = new Thread() {
-        @Override
-        public void run() {
-            int totalDuration = mp.getDuration();
-            int currentPostion = 0;
-            while (currentPostion < totalDuration)
-                try {
-                    sleep(500);
-                    currentPostion = mp.getCurrentPosition();
-                    sb.setProgress(currentPostion);
-                    timer1.setText(time(mp.getCurrentPosition()));
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-        }
-    };
-
     private MediaPlayer.OnCompletionListener mCompletionListener = new MediaPlayer.OnCompletionListener() {
         @Override
         public void onCompletion(MediaPlayer mediaPlayer) {
@@ -134,7 +128,7 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         mp.setOnCompletionListener(mCompletionListener);
 
         sb.setMax(mp.getDuration());
-        updateSeekBar.start();
+        repeatUpdateHandler.post(updateSeekBar);
 
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -152,6 +146,12 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
                 mp.seekTo(seekBar.getProgress());
             }
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        repeatUpdateHandler.removeCallbacks(updateSeekBar);
+        super.onDestroy();
     }
 
     // Functionality of Back button on Action Bar
@@ -248,9 +248,6 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
             btPlay.setImageResource(R.drawable.ic_media_pause);
         }
         onLongClickSoNoClick = false;
-        if (updateSeekBar.getState() == Thread.State.NEW) {
-            updateSeekBar.start();
-        }
         mp.setOnCompletionListener(mCompletionListener);
     }
 
