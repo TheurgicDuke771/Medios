@@ -18,6 +18,14 @@
         <item quantity="one">%d song</item>
         <item quantity="other">%d songs</item>
     </plurals>
+    <string name="choose_folders">Choose folders</string>
+    <string name="folders_description">Untick a folder to hide its songs, and those in any folders inside it. Nothing is deleted.</string>
+    <string name="folder_expanded">Expanded</string>
+    <string name="folder_collapsed">Collapsed</string>
+    <!--For example: 12 songs · Download/Music-->
+    <string name="folder_details">%1$s · %2$s</string>
+    <string name="not_in_folder">Not in a folder</string>
+    <string name="no_songs_in_folders">All your songs are in folders that are hidden. You can change this in \"Choose folders\" in the menu.</string>
     <string name="no_songs">No songs found</string>
     <string name="permission_needed">Medios needs access to your music. Tap to open settings.</string>
 

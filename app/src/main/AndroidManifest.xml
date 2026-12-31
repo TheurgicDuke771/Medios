@@ -39,6 +39,10 @@
         <activity android:name=".SongListActivity" />
 
         <activity
+            android:name=".FoldersActivity"
+            android:label="@string/choose_folders" />
+
+        <activity
             android:name=".Player"
             android:launchMode="singleTop" />
 

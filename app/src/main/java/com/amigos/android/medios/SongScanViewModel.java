@@ -16,6 +16,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.amigos.android.medios.data.MediosContract.MediosEntry;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -39,7 +40,7 @@ public class SongScanViewModel extends AndroidViewModel {
      * folder they are in. Files it can't read have no duration, so they are left out too.
      * It does count voice messages from WhatsApp and WhatsApp Business, so they are left out here.
      */
-    private static final String IS_SONG = MediaStore.Audio.Media.IS_MUSIC + " != 0 AND "
+    static final String IS_SONG = MediaStore.Audio.Media.IS_MUSIC + " != 0 AND "
             + MediaStore.Audio.Media.DURATION + " >= " + MIN_DURATION_MS + " AND "
             + MediaStore.Audio.Media.DATA + " NOT LIKE '%/WhatsApp%Voice Notes/%'";
 
@@ -55,7 +56,9 @@ public class SongScanViewModel extends AndroidViewModel {
 
     private final MutableLiveData<Integer> songCount = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private boolean started;
+    /** The hidden folders at the last scan, or null before the first one. */
+    private Set<String> hiddenFolders;
+    private volatile boolean hasHiddenSongs;
 
     public SongScanViewModel(@NonNull Application application) {
         super(application);
@@ -66,11 +69,20 @@ public class SongScanViewModel extends AndroidViewModel {
         return songCount;
     }
 
-    /** Starts the scan, unless this screen has already done so. Needs {@link AudioPermission}. */
+    /** Whether the last scan left out songs because of the folders they are in. */
+    boolean hasHiddenSongs() {
+        return hasHiddenSongs;
+    }
+
+    /**
+     * Starts the scan, unless this screen has already done so with the same hidden folders. Needs
+     * {@link AudioPermission}.
+     */
     void start() {
-        if (!started) {
-            started = true;
-            executor.execute(this::scan);
+        Set<String> hidden = HiddenFolders.load(getApplication());
+        if (!hidden.equals(hiddenFolders)) {
+            hiddenFolders = hidden;
+            executor.execute(() -> scan(hidden));
         }
     }
 
@@ -79,7 +91,7 @@ public class SongScanViewModel extends AndroidViewModel {
         executor.shutdown();
     }
 
-    private void scan() {
+    private void scan(Set<String> hidden) {
         ContentResolver resolver = getApplication().getContentResolver();
         // Starts with every listed song. The ones that are still on the phone, with the same
         // details, are taken out below. The rest are removed from the list.
@@ -87,6 +99,7 @@ public class SongScanViewModel extends AndroidViewModel {
         List<ContentValues> added = new ArrayList<>();
         // Used to list a song once if it is saved in several folders
         Set<List<String>> found = new HashSet<>();
+        boolean foundHidden = false;
 
         List<String> projection = new ArrayList<>(Arrays.asList(
                 MediaStore.Audio.Media.DATA,
@@ -109,6 +122,10 @@ public class SongScanViewModel extends AndroidViewModel {
                 return;
             }
             while (cursor.moveToNext()) {
+                if (HiddenFolders.isHidden(hidden, new File(cursor.getString(0)).getParent())) {
+                    foundHidden = true;
+                    continue;
+                }
                 // Different songs may share a title and artist, but not the exact length and size too
                 // Without a title tag, the title is the file name, which ends in (1) if downloaded again
                 String title = cursor.getString(1);
@@ -137,6 +154,7 @@ public class SongScanViewModel extends AndroidViewModel {
         if (!added.isEmpty()) {
             resolver.bulkInsert(MediosEntry.CONTENT_URI, added.toArray(new ContentValues[0]));
         }
+        hasHiddenSongs = foundHidden;
         songCount.postValue(found.size());
     }
 
