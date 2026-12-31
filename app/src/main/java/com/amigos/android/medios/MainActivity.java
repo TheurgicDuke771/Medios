@@ -1,37 +1,33 @@
 package com.amigos.android.medios;
 
 import android.app.LoaderManager;
-import android.content.ContentValues;
 import android.content.CursorLoader;
 import android.content.Intent;
 import android.content.Loader;
 import android.database.Cursor;
-import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Environment;
 import android.provider.Settings;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ListView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.amigos.android.medios.data.MediosContract.MediosEntry;
-
-import java.io.File;
-import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity implements LoaderManager.LoaderCallbacks<Cursor>{
     private static final int MEDIOS_LOADER =0;
     MediosCursorAdapter mediosCursorAdapter;
-    String[] songName, artist, album, genre, absolutePath;
-    MediaMetadataRetriever mediaMetadataRetriever;
-    private TextView emptyView;
-    private boolean songsLoaded = false;
+    private SongScanViewModel songScan;
+    private TextView emptyView, scanText;
+    private View scanView;
+    private ProgressBar scanBar;
 
     // onResume() runs after the dialog closes and handles the result
     private final ActivityResultLauncher<String> permissionRequest = registerForActivityResult(
@@ -65,6 +61,12 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
             }
         });
 
+        scanView = findViewById(R.id.scanView);
+        scanText = findViewById(R.id.scanText);
+        scanBar = findViewById(R.id.scanBar);
+        songScan = new ViewModelProvider(this).get(SongScanViewModel.class);
+        songScan.getProgress().observe(this, this::showScanProgress);
+
         //kickoff the loader
         getLoaderManager().initLoader(MEDIOS_LOADER, null, this);
 
@@ -77,97 +79,31 @@ public class MainActivity extends AppCompatActivity implements LoaderManager.Loa
     protected void onResume() {
         super.onResume();
         // Runs on launch, after the permission dialog, and on return from the settings screen
-        loadSongsIfPermitted();
+        boolean granted = AudioPermission.isGranted(this);
+        emptyView.setClickable(!granted);
+        if (granted) {
+            songScan.start();
+        } else {
+            emptyView.setText(R.string.permission_needed);
+        }
     }
 
-    private void loadSongsIfPermitted() {
-        boolean granted = AudioPermission.isGranted(this);
-        emptyView.setText(granted ? R.string.no_songs : R.string.permission_needed);
-        emptyView.setClickable(!granted);
-        if (granted && !songsLoaded) {
-            songsLoaded = true;
-            loadSongs();
-        }
+    private void showScanProgress(SongScanViewModel.Progress progress) {
+        // Later scans usually find nothing new, so they only show up if there is something to add
+        boolean visible = progress.running && (progress.total > 0 || progress.songCount == 0);
+        scanView.setVisibility(visible ? View.VISIBLE : View.GONE);
+        scanText.setText(progress.total == 0
+                ? getString(R.string.scanning)
+                : getString(R.string.scanning_progress, progress.checked, progress.total));
+        scanBar.setIndeterminate(progress.total == 0);
+        scanBar.setMax(progress.total);
+        scanBar.setProgress(progress.checked);
+        emptyView.setText(progress.running || progress.songCount > 0 ? null : getString(R.string.no_songs));
     }
 
     private void openAppSettings() {
         startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.fromParts("package", getPackageName(), null)));
-    }
-
-    private void loadSongs() {
-        final ArrayList<File> mySongs = findSongs(Environment.getExternalStorageDirectory());
-
-        songName = new String[mySongs.size()];
-        for (int i = 0; i < mySongs.size(); i++) {
-            songName[i] = mySongs.get(i).getName().replace(".mp3", "").replace(".m4a","").replace(".wav","");
-        }
-
-        absolutePath = new String[mySongs.size()];
-        for(int i =0; i < mySongs.size(); i++) {
-            absolutePath[i] = mySongs.get(i).getAbsolutePath();
-        }
-
-        artist = new String[mySongs.size()];
-        for (int i = 0; i < mySongs.size(); i++) {
-            mediaMetadataRetriever = new MediaMetadataRetriever();
-            mediaMetadataRetriever.setDataSource(mySongs.get(i).getPath());
-            // Get the artist name
-            artist[i] = mediaMetadataRetriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
-        }
-
-        album = new String[mySongs.size()];
-        for (int i = 0; i < mySongs.size(); i++) {
-            mediaMetadataRetriever = new MediaMetadataRetriever();
-            mediaMetadataRetriever.setDataSource(mySongs.get(i).getPath());
-            // Get the artist name
-            album[i] = mediaMetadataRetriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM);
-        }
-
-        /*genre = new String[mySongs.size()];
-        for (int i = 0; i < mySongs.size(); i++) {
-            mediaMetadataRetriever = new MediaMetadataRetriever();
-            mediaMetadataRetriever.setDataSource(mySongs.get(i).getPath());
-            // Get the artist name
-            genre[i] = mediaMetadataRetriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE);
-        }*/
-
-        //Insert Songs
-        insertMedia();
-    }
-
-    public ArrayList<File> findSongs(File root) {
-        ArrayList<File> al = new ArrayList<>();
-        File[] files = root.listFiles();
-        if (files == null) {
-            // Scoped storage hides some directories, e.g. Android/data
-            return al;
-        }
-        for (File singleFile : files) {
-            if (singleFile.isDirectory() && !singleFile.isHidden()) {
-                al.addAll(findSongs(singleFile));
-            } else {
-                if (singleFile.getName().endsWith(".mp3")||singleFile.getName().endsWith(".m4a")||singleFile.getName().endsWith(".wav")) {
-                    al.add(singleFile);
-                }
-            }
-        }
-        return al;
-    }
-
-    private void insertMedia() {
-        // Create a ContentValues object where column names are the keys, and attributes are the values.
-        for (int i = 0; i < songName.length; i++) {
-            ContentValues values = new ContentValues();
-            values.put(MediosEntry.COLUMN_MUSIC_TITLE, songName[i]);
-            values.put(MediosEntry.COLUMN_MUSIC_ARTIST, artist[i]);
-            values.put(MediosEntry.COLUMN_MUSIC_ALBUM, album[i]);
-//            values.put(MediosEntry.COLUMN_MUSIC_GENRE, genre[i]);
-            values.put(MediosEntry.COLUMN_MUSIC_PATH, absolutePath[i]);
-
-            // Insert a new row into the provider using the ContentResolver.
-            Uri newUri = getContentResolver().insert(MediosEntry.CONTENT_URI, values);
-        }
     }
 
     @Override
