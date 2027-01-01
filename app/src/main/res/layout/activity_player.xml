@@ -63,6 +63,7 @@
         android:id="@+id/buttons"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
         android:layout_marginLeft="8dp"
         app:layout_constraintLeft_toLeftOf="parent"
@@ -89,15 +90,33 @@
             android:scaleType="center"
             app:srcCompat="@drawable/ic_replay_10" />
 
-        <ImageButton
-            android:id="@+id/btPlay"
-            android:background="@null"
+        <FrameLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="16dp"
-            android:layout_marginRight="16dp"
-            android:layout_weight="1"
-            app:srcCompat="@drawable/ic_media_pause" />
+            android:layout_marginLeft="8dp"
+            android:layout_marginRight="8dp"
+            android:layout_weight="1">
+
+            <ImageButton
+                android:id="@+id/btPlay"
+                android:background="@null"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                app:srcCompat="@drawable/ic_media_pause" />
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/loadingSign"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:contentDescription="@string/loading"
+                android:indeterminate="true"
+                android:visibility="invisible"
+                app:indicatorColor="@color/colorAccent"
+                app:indicatorInset="0dp"
+                app:indicatorSize="64dp" />
+        </FrameLayout>
 
         <ImageButton
             android:id="@+id/btForward"

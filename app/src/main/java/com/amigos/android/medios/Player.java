@@ -43,6 +43,7 @@ import java.util.concurrent.TimeUnit;
 public class Player extends AppCompatActivity implements View.OnClickListener, View.OnLongClickListener, View.OnTouchListener {
     static final String EXTRA_SONG_ID = "songId";
     private static final String STATE_PLAY_REQUESTED = "playRequested";
+    private static final long LOADING_SIGN_DELAY_MS = 500;
 
     private ListenableFuture<MediaController> controllerFuture;
     // Null until connected to PlaybackService
@@ -52,6 +53,9 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
     private String shownMediaId;
 
     SeekBar sb;
+    private View loadingSign;
+    private boolean isLoading;
+    private final Runnable showLoadingSign = () -> loadingSign.setVisibility(View.VISIBLE);
     ImageButton btPlay, btNxt, btPv;
     ImageView sImage;
     TextView timer1, timer2;
@@ -108,6 +112,7 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         btNxt.setOnTouchListener(this);
         btPv.setOnTouchListener(this);
 
+        loadingSign = findViewById(R.id.loadingSign);
         sb = (SeekBar) findViewById(R.id.seekBar);
 
         timer1 = (TextView) findViewById(R.id.timer1);
@@ -258,8 +263,24 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
                 && state != androidx.media3.common.Player.STATE_ENDED;
     }
 
+    /** Shows that the song is loading, but not if that only takes a moment. */
+    private void setLoading(boolean loading) {
+        if (loading == isLoading) {
+            return;
+        }
+        isLoading = loading;
+        loadingSign.removeCallbacks(showLoadingSign);
+        if (loading) {
+            loadingSign.postDelayed(showLoadingSign, LOADING_SIGN_DELAY_MS);
+        } else {
+            loadingSign.setVisibility(View.INVISIBLE);
+        }
+    }
+
     private void showPlaybackState() {
         btPlay.setImageResource(isPlayingOrBuffering() ? R.drawable.ic_media_pause : R.drawable.ic_media_play);
+        setLoading(controller.getPlayWhenReady() && controller.getPlaybackState()
+                == androidx.media3.common.Player.STATE_BUFFERING);
 
         // The duration is unknown until the song has loaded
         int duration = (int) Math.max(0, controller.getDuration());
