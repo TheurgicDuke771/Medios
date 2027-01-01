@@ -10,6 +10,7 @@ import androidx.annotation.WorkerThread;
 import com.amigos.android.medios.data.MediosContract.MediosEntry;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,32 +32,53 @@ final class SongLibrary {
 
     private SongLibrary() {}
 
-    /** Adds, changes and removes songs of this source. Those of other sources stay as they are. */
+    /**
+     * Adds, changes and removes songs of this source. Those of other sources stay as they are.
+     *
+     * @param onSongsAdded Called after each part of the songs, as there may be more to come
+     */
     @WorkerThread
-    static void update(ContentResolver resolver, MusicSource source) {
-        List<ContentValues> songs = source.loadSongs();
-        if (songs == null) {
-            return;
-        }
+    static void update(ContentResolver resolver, MusicSource source, Runnable onSongsAdded) {
         // Starts with every listed song. The ones that the source still has, with the same details,
         // are taken out below. The rest are removed from the list.
         Map<ContentValues, Long> outdated = loadListedSongs(resolver, source);
-        List<ContentValues> added = new ArrayList<>();
-        for (ContentValues song : songs) {
-            if (outdated.remove(song) == null) {
+        Map<String, ContentValues> listed = new HashMap<>();
+        for (ContentValues song : outdated.keySet()) {
+            listed.put(song.getAsString(MediosEntry.COLUMN_MUSIC_URI), song);
+        }
+
+        boolean complete = source.loadSongs(songs -> {
+            List<ContentValues> added = new ArrayList<>();
+            List<Long> changed = new ArrayList<>();
+            for (ContentValues song : songs) {
+                if (outdated.remove(song) != null) {
+                    continue;
+                }
+                Long id = outdated.remove(
+                        listed.get(song.getAsString(MediosEntry.COLUMN_MUSIC_URI)));
+                if (id != null) {
+                    changed.add(id);
+                }
                 ContentValues row = new ContentValues(song);
                 row.put(MediosEntry.COLUMN_MUSIC_SOURCE, source.getId());
                 added.add(row);
             }
+            // URIs are unique, so remove songs before adding them again with new details
+            remove(resolver, changed);
+            if (!added.isEmpty()) {
+                resolver.bulkInsert(MediosEntry.CONTENT_URI, added.toArray(new ContentValues[0]));
+            }
+            onSongsAdded.run();
+        });
+        if (complete) {
+            remove(resolver, outdated.values());
         }
+    }
 
-        // URIs are unique, so remove songs before adding them again with new details
-        if (!outdated.isEmpty()) {
+    private static void remove(ContentResolver resolver, Collection<Long> ids) {
+        if (!ids.isEmpty()) {
             resolver.delete(MediosEntry.CONTENT_URI,
-                    MediosEntry._ID + " IN (" + TextUtils.join(",", outdated.values()) + ")", null);
-        }
-        if (!added.isEmpty()) {
-            resolver.bulkInsert(MediosEntry.CONTENT_URI, added.toArray(new ContentValues[0]));
+                    MediosEntry._ID + " IN (" + TextUtils.join(",", ids) + ")", null);
         }
     }
 

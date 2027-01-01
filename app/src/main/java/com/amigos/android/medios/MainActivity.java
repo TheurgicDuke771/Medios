@@ -20,6 +20,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.amigos.android.medios.data.MediosContract.MediosEntry;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.tabs.TabLayoutMediator;
 
 /** The music library, with a tab for each way to browse it. */
@@ -52,6 +53,14 @@ public class MainActivity extends AppCompatActivity {
 
         songScan = new ViewModelProvider(this).get(SongScanViewModel.class);
         songScan.getSongCount().observe(this, count -> updateMessage());
+        LinearProgressIndicator progress = findViewById(R.id.progress);
+        songScan.isScanning().observe(this, scanning -> {
+            if (scanning) {
+                progress.show();
+            } else {
+                progress.hide();
+            }
+        });
 
         if (savedInstanceState == null && !AudioPermission.isGranted(this)) {
             permissionRequest.launch(AudioPermission.NAME);

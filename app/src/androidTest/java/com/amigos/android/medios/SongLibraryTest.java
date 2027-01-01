@@ -18,9 +18,11 @@ import org.junit.runner.RunWith;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 
 @RunWith(AndroidJUnit4.class)
 public class SongLibraryTest {
@@ -59,14 +61,53 @@ public class SongLibraryTest {
     @Test
     public void keepsSongsOfUnavailableSource() {
         update(first, "A");
-        first.songs = null;
-        SongLibrary.update(resolver, first);
+        first.songs = new ArrayList<>();
+        first.available = false;
+        SongLibrary.update(resolver, first, () -> {});
+        first.available = true;
 
         assertEquals(Collections.singleton("A"), getListed(first).keySet());
     }
 
+    @Test
+    public void showsFirstSongsBeforeTheRest() {
+        List<Integer> counts = new ArrayList<>();
+        first.songs = createSongs(first, "A", "B", "C");
+        SongLibrary.update(resolver, first, () -> counts.add(getListed(first).size()));
+
+        assertEquals(Arrays.asList(1, 2, 3), counts);
+    }
+
+    @Test
+    public void changesSongInLaterPart() {
+        update(first, "A", "B");
+        Long before = getListed(first).get("A");
+        first.songs = createSongs(first, "A", "B");
+        first.songs.get(1).put(MediosEntry.COLUMN_MUSIC_TITLE, "B2");
+        SongLibrary.update(resolver, first, () -> {});
+
+        assertEquals(new HashSet<>(Arrays.asList("A", "B2")), getListed(first).keySet());
+        assertEquals(before, getListed(first).get("A"));
+    }
+
+    @Test
+    public void removesNothingIfSourceFailsHalfway() {
+        update(first, "A", "B");
+        first.songs = createSongs(first, "C");
+        first.available = false;
+        SongLibrary.update(resolver, first, () -> {});
+        first.available = true;
+
+        assertEquals(new HashSet<>(Arrays.asList("A", "B", "C")), getListed(first).keySet());
+    }
+
     private void update(TestSource source, String... titles) {
-        source.songs = new ArrayList<>();
+        source.songs = createSongs(source, titles);
+        SongLibrary.update(resolver, source, () -> {});
+    }
+
+    private static List<ContentValues> createSongs(TestSource source, String... titles) {
+        List<ContentValues> songs = new ArrayList<>();
         for (String title : titles) {
             ContentValues song = new ContentValues();
             for (String column : SongLibrary.SONG_COLUMNS) {
@@ -76,9 +117,9 @@ public class SongLibraryTest {
             song.put(MediosEntry.COLUMN_MUSIC_TITLE, title);
             song.put(MediosEntry.COLUMN_MUSIC_ALBUM_ID, "album-1");
             song.put(MediosEntry.COLUMN_MUSIC_TRACK, "1002");
-            source.songs.add(song);
+            songs.add(song);
         }
-        SongLibrary.update(resolver, source);
+        return songs;
     }
 
     /** Returns the IDs of the source's songs in the list, by title. */
@@ -97,6 +138,7 @@ public class SongLibraryTest {
     private static class TestSource implements MusicSource {
         final String id;
         List<ContentValues> songs;
+        boolean available = true;
 
         TestSource(String id) {
             this.id = id;
@@ -108,8 +150,11 @@ public class SongLibraryTest {
         }
 
         @Override
-        public List<ContentValues> loadSongs() {
-            return songs;
+        public boolean loadSongs(Consumer<List<ContentValues>> handler) {
+            for (ContentValues song : songs) {
+                handler.accept(Collections.singletonList(song));
+            }
+            return available;
         }
     }
 }

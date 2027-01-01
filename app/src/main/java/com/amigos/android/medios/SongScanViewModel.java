@@ -18,6 +18,7 @@ import java.util.concurrent.Executors;
 /** Brings the song list up to date with the {@link MusicSource}s, on a background thread. */
 public class SongScanViewModel extends AndroidViewModel {
     private final MutableLiveData<Integer> songCount = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> scanning = new MutableLiveData<>(false);
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     /** What the last scan was based on, or null before the first one. */
     private List<Object> scanned;
@@ -30,6 +31,10 @@ public class SongScanViewModel extends AndroidViewModel {
     /** The number of songs in the list, or null while it's empty and the scan is not done. */
     LiveData<Integer> getSongCount() {
         return songCount;
+    }
+
+    LiveData<Boolean> isScanning() {
+        return scanning;
     }
 
     /** Whether the last scan left out songs because of the folders they are in. */
@@ -50,6 +55,7 @@ public class SongScanViewModel extends AndroidViewModel {
         scanned = settings;
         songCount.setValue(null);
         executor.execute(() -> {
+            scanning.postValue(true);
             List<MusicSource> sources = new ArrayList<>();
             PhoneMusicSource phone = new PhoneMusicSource(context.getContentResolver(), hidden);
             if (phoneAllowed) {
@@ -61,6 +67,7 @@ public class SongScanViewModel extends AndroidViewModel {
             scan(context.getContentResolver(), sources);
             hasHiddenSongs = phone.hasHiddenSongs();
             songCount.postValue(SongLibrary.countSongs(context.getContentResolver()));
+            scanning.postValue(false);
         });
     }
 
@@ -73,11 +80,15 @@ public class SongScanViewModel extends AndroidViewModel {
         SongLibrary.removeOtherSources(resolver, sources);
         for (MusicSource source : sources) {
             // Servers can take a while, so show the songs that are there already
-            int count = SongLibrary.countSongs(resolver);
-            if (count > 0) {
-                songCount.postValue(count);
-            }
-            SongLibrary.update(resolver, source);
+            showSongs(resolver);
+            SongLibrary.update(resolver, source, () -> showSongs(resolver));
+        }
+    }
+
+    private void showSongs(ContentResolver resolver) {
+        int count = SongLibrary.countSongs(resolver);
+        if (count > 0) {
+            songCount.postValue(count);
         }
     }
 }
