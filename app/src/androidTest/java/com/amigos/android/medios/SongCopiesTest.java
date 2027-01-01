@@ -50,6 +50,14 @@ public class SongCopiesTest {
     }
 
     @Test
+    public void listsDifferentSongsWithSameName() {
+        add(song(PHONE, "Intro", 83_000, "First Hits", 1),
+                song(SERVER, "Intro", 82_000, "Second Hits", 1));
+        assertEquals(Arrays.asList("phone/Intro", "test-server/Intro"),
+                getSongs(MediosEntry.CONTENT_URI));
+    }
+
+    @Test
     public void listsServerSongAgainIfDeletedFromPhone() {
         add(song(PHONE, "Song", 200_000, "Album", 1), song(SERVER, "Song", 200_000, "Album", 1));
         resolver.delete(MediosEntry.CONTENT_URI, MediosEntry.COLUMN_MUSIC_URI + " = ?",

@@ -34,19 +34,20 @@ public class MediosDbHelper extends SQLiteOpenHelper {
                 + MediosEntry.COLUMN_MUSIC_GENRE + " TEXT, "
                 + MediosEntry.COLUMN_MUSIC_YEAR + " INTEGER, "
                 + MediosEntry.COLUMN_MUSIC_DURATION + " INTEGER, "
+                + MediosEntry.COLUMN_MUSIC_MATCH_KEY + " TEXT, "
                 + MediosEntry.COLUMN_MUSIC_COPY_OF + " INTEGER);";
 
         // Execute the SQL statement
         db.execSQL(SQL_CREATE_MUSIC_TABLE);
         db.execSQL("CREATE INDEX music_album ON " + MediosEntry.TABLE_NAME
                 + " (" + MediosEntry.COLUMN_MUSIC_ALBUM_ID + ")");
-        createTitleIndex(db);
+        createMatchIndex(db);
     }
 
     /** Makes it fast to find copies of a song. */
-    private static void createTitleIndex(SQLiteDatabase db) {
-        db.execSQL("CREATE INDEX music_title ON " + MediosEntry.TABLE_NAME
-                + " (" + MediosEntry.COLUMN_MUSIC_TITLE + " COLLATE NOCASE)");
+    private static void createMatchIndex(SQLiteDatabase db) {
+        db.execSQL("CREATE INDEX music_match ON " + MediosEntry.TABLE_NAME
+                + " (" + MediosEntry.COLUMN_MUSIC_MATCH_KEY + ")");
     }
 
     @Override
@@ -54,8 +55,10 @@ public class MediosDbHelper extends SQLiteOpenHelper {
         if (oldVersion == 4) {
             // Keep the songs, as the server may be out of reach now
             db.execSQL("ALTER TABLE " + MediosEntry.TABLE_NAME
+                    + " ADD COLUMN " + MediosEntry.COLUMN_MUSIC_MATCH_KEY + " TEXT");
+            db.execSQL("ALTER TABLE " + MediosEntry.TABLE_NAME
                     + " ADD COLUMN " + MediosEntry.COLUMN_MUSIC_COPY_OF + " INTEGER");
-            createTitleIndex(db);
+            createMatchIndex(db);
             return;
         }
         // Everything in the table comes from the music sources, so the next scan adds it all again

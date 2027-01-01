@@ -77,13 +77,17 @@ public class MediosProvider extends ContentProvider {
      */
     private static final String SAME_SONG = "SELECT MIN(phone._id) FROM music AS phone"
             + " WHERE phone.source = '" + MediosEntry.SOURCE_PHONE + "'"
-            + " AND phone.title = music.title COLLATE NOCASE"
-            + " AND phone.artist = music.artist COLLATE NOCASE"
-            + " AND ABS(phone.duration - music.duration) <= 2000";
+            + " AND phone.match_key = music.match_key"
+            + " AND ABS(phone.duration - music.duration) <= ";
 
-    /** Finds the songs on servers that are on the phone as well, if possible on the same album. */
+    /**
+     * Finds the songs on servers that are on the phone as well, if possible on the same album.
+     * Different albums may have different songs with the same name, such as "Intro", so the length
+     * has to be almost the same then.
+     */
     private static final String FIND_COPIES = "UPDATE music SET copy_of = IFNULL("
-            + "(" + SAME_SONG + " AND phone.album = music.album COLLATE NOCASE), (" + SAME_SONG + "))"
+            + "(" + SAME_SONG + "2000 AND (music.album IS NULL"
+            + " OR phone.album = music.album COLLATE NOCASE)), (" + SAME_SONG + "300))"
             + " WHERE source != '" + MediosEntry.SOURCE_PHONE + "'";
 
     private static final String IS_LISTED = MediosEntry.COLUMN_MUSIC_COPY_OF + " IS NULL";
@@ -254,7 +258,7 @@ public class MediosProvider extends ContentProvider {
         SQLiteDatabase database = mDbHelper.getWritableDatabase();
 
         // Insert the new song with the given values
-        long id = database.insert(MediosEntry.TABLE_NAME, null, values);
+        long id = insertSong(database, values);
         if (id == -1) {
             Log.e(MediosProvider.class.getSimpleName(), "Failed to insert row for " + uri);
             return null;
@@ -269,6 +273,14 @@ public class MediosProvider extends ContentProvider {
         return ContentUris.withAppendedId(uri, id);
     }
 
+    private static long insertSong(SQLiteDatabase database, ContentValues song) {
+        ContentValues row = new ContentValues(song);
+        row.put(MediosEntry.COLUMN_MUSIC_MATCH_KEY, SongMatcher.getKey(
+                song.getAsString(MediosEntry.COLUMN_MUSIC_TITLE),
+                song.getAsString(MediosEntry.COLUMN_MUSIC_ARTIST)));
+        return database.insert(MediosEntry.TABLE_NAME, null, row);
+    }
+
     /** Adds all the songs in one transaction, which is much faster than one at a time. */
     @Override
     public int bulkInsert(@NonNull Uri uri, @NonNull ContentValues[] songs) {
@@ -280,7 +292,7 @@ public class MediosProvider extends ContentProvider {
         database.beginTransaction();
         try {
             for (ContentValues song : songs) {
-                if (database.insert(MediosEntry.TABLE_NAME, null, song) != -1) {
+                if (insertSong(database, song) != -1) {
                     added++;
                 }
             }

@@ -75,6 +75,8 @@ public final class MediosContract {
         public static final String COLUMN_MUSIC_YEAR = "year";
         /** In milliseconds. */
         public static final String COLUMN_MUSIC_DURATION = "duration";
+        /** The same for the same song, see {@link SongMatcher}. */
+        static final String COLUMN_MUSIC_MATCH_KEY = "match_key";
         /** The ID of the same song on the phone, or null. Only used for songs on a server. */
         static final String COLUMN_MUSIC_COPY_OF = "copy_of";
 
