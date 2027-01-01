@@ -17,6 +17,8 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The music on the phone. Android keeps an index of all audio files, so there is no need to search
@@ -37,6 +39,8 @@ class PhoneMusicSource implements MusicSource {
 
     /** Followed by an album ID, this is the cover that Android found in the album's files. */
     private static final String COVERS = "content://media/external/audio/albumart/";
+
+    private static final Pattern TRACK_NUMBER = Pattern.compile("^0*([1-9]\\d{0,8})(?!\\d)");
 
     private final ContentResolver resolver;
     private final Set<String> hiddenFolders;
@@ -91,7 +95,7 @@ class PhoneMusicSource implements MusicSource {
                 }
                 // Different songs may share a title and artist, but not the exact length and size too
                 // Without a title tag, the title is the file name, which ends in (1) if downloaded again
-                String title = cursor.getString(1);
+                String title = getTitle(cursor.getString(1), file);
                 String artist = cursor.getString(2);
                 boolean isCopy = !found.add(Arrays.asList(title.replaceFirst(" ?\\(\\d+\\)$", ""),
                         artist, cursor.getString(4), cursor.getString(5)));
@@ -102,12 +106,12 @@ class PhoneMusicSource implements MusicSource {
                 ContentValues song = new ContentValues();
                 song.put(MediosEntry.COLUMN_MUSIC_URI, Uri.fromFile(file).toString());
                 song.put(MediosEntry.COLUMN_MUSIC_TITLE, title);
-                song.put(MediosEntry.COLUMN_MUSIC_ARTIST, unknownToNull(artist));
-                song.put(MediosEntry.COLUMN_MUSIC_ALBUM, unknownToNull(cursor.getString(3)));
+                song.put(MediosEntry.COLUMN_MUSIC_ARTIST, getName(artist));
+                song.put(MediosEntry.COLUMN_MUSIC_ALBUM, getName(cursor.getString(3)));
                 song.put(MediosEntry.COLUMN_MUSIC_ALBUM_ID, albumId);
                 song.put(MediosEntry.COLUMN_MUSIC_ALBUM_ARTIST,
-                        cursor.getColumnCount() > 8 ? unknownToNull(cursor.getString(8)) : null);
-                song.put(MediosEntry.COLUMN_MUSIC_TRACK, cursor.getString(7));
+                        cursor.getColumnCount() > 8 ? getName(cursor.getString(8)) : null);
+                song.put(MediosEntry.COLUMN_MUSIC_TRACK, getTrack(cursor.getString(7)));
                 song.put(MediosEntry.COLUMN_MUSIC_COVER, COVERS + albumId);
                 song.put(MediosEntry.COLUMN_MUSIC_DURATION, cursor.getString(4));
                 songs.add(song);
@@ -116,8 +120,23 @@ class PhoneMusicSource implements MusicSource {
         return songs;
     }
 
+    /** Older versions of Android use the title of the file even if it is blank. */
+    static String getTitle(@Nullable String title, File file) {
+        boolean isBlank = title == null || title.trim().isEmpty();
+        return isBlank ? file.getName().replaceFirst("(?<=.)\\.[^.]*$", "") : title;
+    }
+
+    /** Older versions of Android keep what the file says, such as 2/12 for track 2 of 12. */
     @Nullable
-    private static String unknownToNull(@Nullable String name) {
-        return MediaStore.UNKNOWN_STRING.equals(name) ? null : name;
+    static String getTrack(@Nullable String track) {
+        Matcher number = TRACK_NUMBER.matcher(track == null ? "" : track);
+        return number.find() ? number.group(1) : null;
+    }
+
+    /** The name of an artist or album, null if it's blank or Android doesn't know it. */
+    @Nullable
+    static String getName(@Nullable String name) {
+        return name == null || name.trim().isEmpty() || MediaStore.UNKNOWN_STRING.equals(name)
+                ? null : name;
     }
 }
