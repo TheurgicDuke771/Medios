@@ -7,6 +7,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
+import androidx.media3.common.C;
 
 import com.amigos.android.medios.data.MediosContract.MediosEntry;
 
@@ -62,6 +63,20 @@ class EmbyMusicSource implements MusicSource {
 
     static boolean isConverted(Uri song) {
         return SCHEME.equals(song.getScheme()) && CONVERTED.equals(song.getLastPathSegment());
+    }
+
+    /** Whether this is a song from a server that is played as it is. */
+    static boolean canConvert(Uri song) {
+        return SCHEME.equals(song.getScheme()) && !isConverted(song);
+    }
+
+    /** Returns the same song, but converted by the server. */
+    static Uri toConverted(Uri song, long durationMs) {
+        Uri.Builder uri = song.buildUpon().appendPath(CONVERTED);
+        if (durationMs != C.TIME_UNSET) {
+            uri.appendQueryParameter(LENGTH, String.valueOf(durationMs));
+        }
+        return uri.build();
     }
 
     /** Returns the exact length of a converted song in milliseconds, or 0 if it is unknown. */

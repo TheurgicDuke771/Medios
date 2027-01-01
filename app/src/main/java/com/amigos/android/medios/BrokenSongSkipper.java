@@ -1,21 +1,27 @@
 package com.amigos.android.medios;
 
 import android.content.Context;
+import android.net.Uri;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.upstream.Loader;
 
 import java.io.EOFException;
 
-/** Goes on with the next song if one can't be played, such as a damaged file. */
+/**
+ * Goes on with the next song if one can't be played, such as a damaged file. If this phone just
+ * doesn't know the format of a song from a server, the server converts it instead.
+ */
 class BrokenSongSkipper implements Player.Listener {
     /** The list starts over at its end, so this would never stop if all the songs are broken. */
     private static final int MAX_SKIPS = 10;
@@ -41,12 +47,49 @@ class BrokenSongSkipper implements Player.Listener {
     @Override
     public void onPlayerError(@NonNull PlaybackException error) {
         showMessage(player.getCurrentMediaItem());
-        if (isSongBroken(error.errorCode, error.getCause())
-                && player.getMediaItemCount() > 1 && skips < MAX_SKIPS) {
-            skips++;
-            player.seekToNextMediaItem();
+        if (isSongBroken(error.errorCode, error.getCause()) && skip()) {
             player.prepare();
         }
+    }
+
+    /** The player doesn't report an error if it can't decode a song. It plays silence instead. */
+    @Override
+    public void onTracksChanged(@NonNull Tracks ignored) {
+        // Not the given ones, as they are from the song before if it was just skipped
+        Tracks tracks = player.getCurrentTracks();
+        MediaItem song = player.getCurrentMediaItem();
+        if (song == null || tracks.isEmpty() || tracks.isTypeSelected(C.TRACK_TYPE_AUDIO)) {
+            return;
+        }
+        Uri uri = song.requestMetadata.mediaUri;
+        if (uri != null && EmbyMusicSource.canConvert(uri)) {
+            playInstead(PlaybackService.withUri(song,
+                    EmbyMusicSource.toConverted(uri, player.getDuration())));
+            return;
+        }
+        showMessage(song);
+        if (!skip()) {
+            player.stop();
+        }
+    }
+
+    /** Doesn't replace the song in place, as the player could go on with another one then. */
+    private void playInstead(MediaItem song) {
+        int index = player.getCurrentMediaItemIndex();
+        long position = player.getCurrentPosition();
+        player.addMediaItem(index + 1, song);
+        player.seekTo(index + 1, position);
+        player.removeMediaItem(index);
+    }
+
+    /** Returns false if there is no other song to go on with. */
+    private boolean skip() {
+        if (player.getMediaItemCount() < 2 || skips >= MAX_SKIPS) {
+            return false;
+        }
+        skips++;
+        player.seekToNextMediaItem();
+        return true;
     }
 
     private void showMessage(@Nullable MediaItem song) {
