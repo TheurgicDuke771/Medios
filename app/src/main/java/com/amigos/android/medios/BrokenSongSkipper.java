@@ -46,6 +46,10 @@ class BrokenSongSkipper implements Player.Listener {
 
     @Override
     public void onPlayerError(@NonNull PlaybackException error) {
+        if (isFormatProblem(error.errorCode) && playConverted()) {
+            player.prepare();
+            return;
+        }
         showMessage(player.getCurrentMediaItem());
         if (isSongBroken(error.errorCode, error.getCause()) && skip()) {
             player.prepare();
@@ -61,16 +65,25 @@ class BrokenSongSkipper implements Player.Listener {
         if (song == null || tracks.isEmpty() || tracks.isTypeSelected(C.TRACK_TYPE_AUDIO)) {
             return;
         }
-        Uri uri = song.requestMetadata.mediaUri;
-        if (uri != null && EmbyMusicSource.canConvert(uri)) {
-            playInstead(PlaybackService.withUri(song,
-                    EmbyMusicSource.toConverted(uri, player.getDuration())));
+        if (playConverted()) {
             return;
         }
         showMessage(song);
         if (!skip()) {
             player.stop();
         }
+    }
+
+    /** Returns false if the song isn't from a server, or is converted already. */
+    private boolean playConverted() {
+        MediaItem song = player.getCurrentMediaItem();
+        Uri uri = song == null ? null : song.requestMetadata.mediaUri;
+        if (uri == null || !EmbyMusicSource.canConvert(uri)) {
+            return false;
+        }
+        playInstead(PlaybackService.withUri(song,
+                EmbyMusicSource.toConverted(uri, player.getDuration())));
+        return true;
     }
 
     /** Doesn't replace the song in place, as the player could go on with another one then. */
@@ -101,6 +114,21 @@ class BrokenSongSkipper implements Player.Listener {
         message = Toast.makeText(context, title == null ? context.getString(R.string.playback_error)
                 : context.getString(R.string.song_playback_error, title), Toast.LENGTH_SHORT);
         message.show();
+    }
+
+    /** Whether the phone got the song, but can't read or decode it. */
+    static boolean isFormatProblem(int errorCode) {
+        switch (errorCode) {
+            case PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED:
+            case PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED:
+            case PlaybackException.ERROR_CODE_DECODER_INIT_FAILED:
+            case PlaybackException.ERROR_CODE_DECODING_FAILED:
+            case PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES:
+            case PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED:
+                return true;
+            default:
+                return false;
+        }
     }
 
     /** Returns false if other songs would fail too, such as when the server is out of reach. */

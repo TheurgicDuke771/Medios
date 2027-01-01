@@ -10,7 +10,7 @@ android {
         applicationId = 'com.amigos.android.medios'
         minSdk = 24
         targetSdk = 37
-        versionCode = 13
+        versionCode = 14
         versionName = '0.7 beta'
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
     }
