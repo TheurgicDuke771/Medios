@@ -17,6 +17,7 @@ import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.ResolvingDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
@@ -37,7 +38,7 @@ public class PlaybackService extends MediaSessionService {
 
     private MediaSession mediaSession;
 
-    @OptIn(markerClass = UnstableApi.class) // For findServerSong()
+    @OptIn(markerClass = UnstableApi.class) // For the media source factory
     @Override
     public void onCreate() {
         super.onCreate();
@@ -47,7 +48,8 @@ public class PlaybackService extends MediaSessionService {
                 .build();
         ExoPlayer player = new ExoPlayer.Builder(this)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(new ResolvingDataSource.Factory(
-                        new DefaultDataSource.Factory(this), this::findServerSong)))
+                        new DefaultDataSource.Factory(this), this::findServerSong),
+                        RealLengthExtractor.addTo(new DefaultExtractorsFactory())))
                 .setAudioAttributes(music, /* handleAudioFocus= */ true)
                 .setHandleAudioBecomingNoisy(true)
                 .setWakeMode(C.WAKE_MODE_NETWORK)
