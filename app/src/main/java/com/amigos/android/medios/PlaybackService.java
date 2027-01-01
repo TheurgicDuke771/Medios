@@ -93,6 +93,12 @@ public class PlaybackService extends MediaSessionService {
                 Collections.singletonMap(EmbyClient.TOKEN_HEADER, server.token));
     }
 
+    /** Returns the same song, but played from another address. */
+    static MediaItem withUri(MediaItem item, Uri uri) {
+        return toPlayable(item.buildUpon().setRequestMetadata(
+                item.requestMetadata.buildUpon().setMediaUri(uri).build()).build());
+    }
+
     private static MediaItem toPlayable(MediaItem item) {
         Uri uri = item.requestMetadata.mediaUri;
         MediaItem.Builder playable = item.buildUpon().setUri(uri);
