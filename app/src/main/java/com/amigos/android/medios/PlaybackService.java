@@ -3,10 +3,16 @@ package com.amigos.android.medios;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.net.Uri;
+import android.view.KeyEvent;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.core.app.NotificationChannelCompat;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.ServiceCompat;
+import androidx.core.content.IntentCompat;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
@@ -18,6 +24,7 @@ import androidx.media3.datasource.ResolvingDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.extractor.DefaultExtractorsFactory;
+import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
@@ -58,6 +65,15 @@ public class PlaybackService extends MediaSessionService {
                 .build();
         player.setRepeatMode(Player.REPEAT_MODE_ALL);
         player.addListener(new BrokenSongSkipper(this, player));
+        player.addListener(new Player.Listener() {
+            @Override
+            public void onEvents(@NonNull Player ignored, @NonNull Player.Events events) {
+                if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION,
+                        Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY)) {
+                    saveLastPlayed(player);
+                }
+            }
+        });
 
         PendingIntent openPlayer = PendingIntent.getActivity(this, 0,
                 new Intent(this, com.amigos.android.medios.Player.class),
@@ -66,6 +82,52 @@ public class PlaybackService extends MediaSessionService {
                 .setSessionActivity(openPlayer)
                 .setCallback(new SessionCallback())
                 .build();
+    }
+
+    /** Android starts the service for the buttons of a headset if the app was closed. */
+    @Override
+    public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
+        KeyEvent button = intent == null ? null : IntentCompat.getParcelableExtra(
+                intent, Intent.EXTRA_KEY_EVENT, KeyEvent.class);
+        if (button != null && mediaSession.getPlayer().getMediaItemCount() == 0
+                && !(isPlayButton(button) && LastPlayed.load(this) != null)) {
+            stopWithoutPlaying();
+        } else {
+            super.onStartCommand(intent, flags, startId);
+        }
+        // Otherwise Android starts the service again after closing the app, but without any songs.
+        // Media3 doesn't go on with the last song then, if the button is for both play and pause.
+        return START_NOT_STICKY;
+    }
+
+    private static boolean isPlayButton(KeyEvent button) {
+        return button.getKeyCode() == KeyEvent.KEYCODE_MEDIA_PLAY
+                || button.getKeyCode() == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                || button.getKeyCode() == KeyEvent.KEYCODE_HEADSETHOOK;
+    }
+
+    /** Android closes the app with an error if the service doesn't show a notification first. */
+    @OptIn(markerClass = UnstableApi.class) // For the channel that Media3 uses as well
+    private void stopWithoutPlaying() {
+        String channel = DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID;
+        NotificationManagerCompat.from(this).createNotificationChannel(
+                new NotificationChannelCompat.Builder(channel,
+                        NotificationManagerCompat.IMPORTANCE_LOW)
+                        .setName(getString(
+                                DefaultMediaNotificationProvider.DEFAULT_CHANNEL_NAME_RESOURCE_ID))
+                        .build());
+        startForeground(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID,
+                new NotificationCompat.Builder(this, channel)
+                        .setSmallIcon(R.mipmap.ic_launcher).build());
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
+        stopSelf();
+    }
+
+    private void saveLastPlayed(Player player) {
+        MediaItem song = player.getCurrentMediaItem();
+        if (song != null) {
+            LastPlayed.saveSong(this, song, player.getCurrentPosition());
+        }
     }
 
     /** Turns an address from {@link EmbyMusicSource} into the real one. Leaves others as they are. */
@@ -99,6 +161,14 @@ public class PlaybackService extends MediaSessionService {
                 item.requestMetadata.buildUpon().setMediaUri(uri).build()).build());
     }
 
+    private static List<MediaItem> toPlayable(List<MediaItem> items) {
+        List<MediaItem> playable = new ArrayList<>(items.size());
+        for (MediaItem item : items) {
+            playable.add(toPlayable(item));
+        }
+        return playable;
+    }
+
     private static MediaItem toPlayable(MediaItem item) {
         Uri uri = item.requestMetadata.mediaUri;
         MediaItem.Builder playable = item.buildUpon().setUri(uri);
@@ -118,6 +188,7 @@ public class PlaybackService extends MediaSessionService {
 
     @Override
     public void onDestroy() {
+        saveLastPlayed(mediaSession.getPlayer());
         mediaSession.getPlayer().release();
         mediaSession.release();
         mediaSession = null;
@@ -142,11 +213,24 @@ public class PlaybackService extends MediaSessionService {
         @Override
         public ListenableFuture<List<MediaItem>> onAddMediaItems(@NonNull MediaSession session,
                 @NonNull MediaSession.ControllerInfo controller, @NonNull List<MediaItem> mediaItems) {
-            List<MediaItem> playable = new ArrayList<>(mediaItems.size());
-            for (MediaItem item : mediaItems) {
-                playable.add(toPlayable(item));
+            return Futures.immediateFuture(toPlayable(mediaItems));
+        }
+
+        /** Called for the play button of a headset if no songs are loaded. */
+        @OptIn(markerClass = UnstableApi.class)
+        @NonNull
+        @Override
+        public ListenableFuture<MediaSession.MediaItemsWithStartPosition> onPlaybackResumption(
+                @NonNull MediaSession session, @NonNull MediaSession.ControllerInfo controller,
+                boolean isForPlayback) {
+            MediaSession.MediaItemsWithStartPosition last =
+                    LastPlayed.load(PlaybackService.this);
+            if (last == null) {
+                return Futures.immediateFailedFuture(
+                        new IllegalStateException("Nothing was played yet"));
             }
-            return Futures.immediateFuture(playable);
+            return Futures.immediateFuture(new MediaSession.MediaItemsWithStartPosition(
+                    toPlayable(last.mediaItems), last.startIndex, last.startPositionMs));
         }
     }
 }

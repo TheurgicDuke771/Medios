@@ -1,9 +1,7 @@
 package com.amigos.android.medios;
 
 import android.content.ComponentName;
-import android.content.ContentResolver;
 import android.content.Intent;
-import android.database.Cursor;
 import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
@@ -25,15 +23,12 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
-import androidx.media3.common.MediaMetadata;
 import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionToken;
 
-import com.amigos.android.medios.data.MediosContract.MediosEntry;
 import com.bumptech.glide.Glide;
 import com.google.common.util.concurrent.ListenableFuture;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -177,8 +172,12 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         controller = connected;
         if (playRequested) {
             playRequested = false;
-            List<MediaItem> playlist = loadPlaylist();
-            controller.setMediaItems(playlist, findRequestedSong(playlist), 0);
+            Uri songs = getIntent().getData();
+            List<MediaItem> playlist = Playlist.load(this, songs);
+            int index = Playlist.indexOf(playlist,
+                    String.valueOf(getIntent().getLongExtra(EXTRA_SONG_ID, -1)));
+            LastPlayed.saveList(this, songs);
+            controller.setMediaItems(playlist, Math.max(0, index), 0);
             controller.prepare();
             controller.play();
         } else if (controller.getMediaItemCount() == 0) {
@@ -189,45 +188,6 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         controller.addListener(playerListener);
         showPlaybackState();
         repeatUpdateHandler.post(updateSeekBar);
-    }
-
-    private List<MediaItem> loadPlaylist() {
-        String[] projection = {
-                MediosEntry._ID,
-                MediosEntry.COLUMN_MUSIC_TITLE,
-                MediosEntry.COLUMN_MUSIC_ARTIST,
-                MediosEntry.COLUMN_MUSIC_URI,
-                MediosEntry.COLUMN_MUSIC_COVER
-        };
-        List<MediaItem> playlist = new ArrayList<>();
-        try (Cursor cursor = getContentResolver().query(getIntent().getData(), projection,
-                null, null, null)) {
-            while (cursor.moveToNext()) {
-                Uri uri = Uri.parse(cursor.getString(3));
-                // Files have their cover inside
-                String cover = isFile(uri) ? null : cursor.getString(4);
-                playlist.add(new MediaItem.Builder()
-                        .setMediaId(cursor.getString(0))
-                        .setRequestMetadata(new MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
-                        .setMediaMetadata(new MediaMetadata.Builder()
-                                .setTitle(cursor.getString(1))
-                                .setArtist(cursor.getString(2))
-                                .setArtworkUri(cover == null ? null : Uri.parse(cover))
-                                .build())
-                        .build());
-            }
-        }
-        return playlist;
-    }
-
-    private int findRequestedSong(List<MediaItem> playlist) {
-        String mediaId = String.valueOf(getIntent().getLongExtra(EXTRA_SONG_ID, -1));
-        for (int i = 0; i < playlist.size(); i++) {
-            if (playlist.get(i).mediaId.equals(mediaId)) {
-                return i;
-            }
-        }
-        return 0;
     }
 
     /** Goes back to the song list, which is missing if this was opened from the notification. */
@@ -285,7 +245,7 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         if (song != null && !song.mediaId.equals(shownMediaId)) {
             shownMediaId = song.mediaId;
             setTitle(song.mediaMetadata.title);
-            if (isFile(song.requestMetadata.mediaUri)) {
+            if (Playlist.isFile(song.requestMetadata.mediaUri)) {
                 showAlbumArt(song.requestMetadata.mediaUri);
             } else {
                 Glide.with(this).load(song.mediaMetadata.artworkUri)
@@ -294,10 +254,6 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
                         .into(sImage);
             }
         }
-    }
-
-    private static boolean isFile(Uri song) {
-        return ContentResolver.SCHEME_FILE.equals(song.getScheme());
     }
 
     private void showAlbumArt(Uri songUri) {
