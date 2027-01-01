@@ -109,6 +109,7 @@ class PhoneMusicSource implements MusicSource {
                         cursor.getColumnCount() > 8 ? unknownToNull(cursor.getString(8)) : null);
                 song.put(MediosEntry.COLUMN_MUSIC_TRACK, cursor.getString(7));
                 song.put(MediosEntry.COLUMN_MUSIC_COVER, COVERS + albumId);
+                song.put(MediosEntry.COLUMN_MUSIC_DURATION, cursor.getString(4));
                 songs.add(song);
             }
         }
