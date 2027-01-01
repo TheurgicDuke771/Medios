@@ -55,6 +55,7 @@ public class PlaybackService extends MediaSessionService {
                 .setSeekForwardIncrementMs(SKIP_MS)
                 .build();
         player.setRepeatMode(Player.REPEAT_MODE_ALL);
+        player.addListener(new BrokenSongSkipper(this, player));
 
         PendingIntent openPlayer = PendingIntent.getActivity(this, 0,
                 new Intent(this, com.amigos.android.medios.Player.class),

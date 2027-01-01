@@ -26,7 +26,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
-import androidx.media3.common.PlaybackException;
 import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionToken;
 
@@ -83,11 +82,6 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         public void onEvents(@NonNull androidx.media3.common.Player player,
                 @NonNull androidx.media3.common.Player.Events events) {
             showPlaybackState();
-        }
-
-        @Override
-        public void onPlayerError(@NonNull PlaybackException error) {
-            Toast.makeText(Player.this, R.string.playback_error, Toast.LENGTH_SHORT).show();
         }
     };
 
