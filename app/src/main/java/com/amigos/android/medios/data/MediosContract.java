@@ -87,10 +87,6 @@ public final class MediosContract {
         static final String SORT_ORDER = COLUMN_MUSIC_TITLE + " COLLATE LOCALIZED, "
                 + COLUMN_MUSIC_ARTIST + " COLLATE LOCALIZED, " + _ID;
 
-        /** The order of the songs on the album. Songs without a track number go last, A to Z. */
-        static final String ALBUM_SORT_ORDER = COLUMN_MUSIC_TRACK + " IS NULL, "
-                + COLUMN_MUSIC_TRACK + ", " + SORT_ORDER;
-
         /** Added to {@link #CONTENT_URI} to get one artist's songs. Empty for unknown artists. */
         static final String PARAM_ARTIST = "artist";
 

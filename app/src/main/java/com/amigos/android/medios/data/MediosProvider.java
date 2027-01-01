@@ -92,6 +92,18 @@ public class MediosProvider extends ContentProvider {
 
     private static final String IS_LISTED = MediosEntry.COLUMN_MUSIC_COPY_OF + " IS NULL";
 
+    /**
+     * The track number on the album ?1. The phone's copy of a server's song may have another one, as
+     * it may be from another album, and Android 10 leaves out the disc.
+     */
+    private static final String TRACK_ON_ALBUM = "CASE WHEN album_id = ?1 THEN track ELSE"
+            + " (SELECT MIN(song.track) FROM music AS song"
+            + " WHERE song.album_id = ?1 AND song.copy_of = music._id) END";
+
+    /** Songs without a track number go last. */
+    private static final String ALBUM_SORT_ORDER = TRACK_ON_ALBUM + " IS NULL, " + TRACK_ON_ALBUM
+            + ", " + MediosEntry.SORT_ORDER;
+
     /** Albums that are both on the phone and on a server, with the number of songs in common. */
     private static final String ALBUMS_ON_BOTH = "SELECT server.album_id AS server_album,"
             + " phone.album_id AS phone_album, COUNT(*) AS server_songs,"
@@ -143,7 +155,7 @@ public class MediosProvider extends ContentProvider {
                     selection = MediosEntry._ID + " IN (SELECT IFNULL("
                             + MediosEntry.COLUMN_MUSIC_COPY_OF + ", " + MediosEntry._ID + ") FROM "
                             + MediosEntry.TABLE_NAME + " WHERE "
-                            + MediosEntry.COLUMN_MUSIC_ALBUM_ID + " = ?)";
+                            + MediosEntry.COLUMN_MUSIC_ALBUM_ID + " = ?1)";
                     selectionArgs = new String[] { album };
                 } else if (source != null) {
                     selection = MediosEntry.COLUMN_MUSIC_SOURCE + " = ?";
@@ -153,7 +165,7 @@ public class MediosProvider extends ContentProvider {
                             ? IS_LISTED : "(" + selection + ") AND " + IS_LISTED;
                 }
                 if (sortOrder == null) {
-                    sortOrder = album != null ? MediosEntry.ALBUM_SORT_ORDER : MediosEntry.SORT_ORDER;
+                    sortOrder = album != null ? ALBUM_SORT_ORDER : MediosEntry.SORT_ORDER;
                 }
                 //Query the table directly with the given projection, selection, selection arguments, and sort order.
                 // The cursor could contain multiple rows of the music table.

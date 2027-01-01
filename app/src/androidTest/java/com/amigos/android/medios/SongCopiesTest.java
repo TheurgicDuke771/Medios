@@ -82,6 +82,14 @@ public class SongCopiesTest {
     }
 
     @Test
+    public void sortsAlbumByItsOwnTrackNumbers() {
+        add(song(PHONE, "B", 100_000, "Hits", 9), song(SERVER, "A", 100_000, "Album", 1),
+                song(SERVER, "B", 100_000, "Album", 2), song(SERVER, "C", 100_000, "Album", 3));
+        assertEquals(Arrays.asList("test-server/A", "phone/B", "test-server/C"),
+                getSongs(MediosEntry.songsByAlbum("test:test-server:Album")));
+    }
+
+    @Test
     public void listsDifferentAlbumsWithSameSong() {
         add(song(PHONE, "A", 100_000, "Album", 1), song(SERVER, "A", 100_000, "Hits", 1));
         assertEquals(Arrays.asList("test:phone:Album", "test:test-server:Hits"), getAlbums());
