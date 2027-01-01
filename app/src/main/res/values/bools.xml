@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only Android 10 needs the old way of accessing files to open songs by their path. Turning
+         it on for newer versions would make them ask for the permission again after the update. -->
+    <bool name="opens_songs_by_path_as_before">false</bool>
+</resources>

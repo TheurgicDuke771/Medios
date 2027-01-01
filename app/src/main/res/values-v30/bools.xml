@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="opens_songs_by_path_as_before">false</bool>
+</resources>
