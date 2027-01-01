@@ -30,6 +30,14 @@ public class BrokenSongSkipperTest {
                 new IOException("Not signed in")));
     }
 
+    @Test
+    public void stopsIfServerRefusesSignIn() {
+        assertFalse(BrokenSongSkipper.isSongBroken(401));
+        assertFalse(BrokenSongSkipper.isSongBroken(503));
+        assertTrue(BrokenSongSkipper.isSongBroken(404));
+        assertTrue(BrokenSongSkipper.isSongBroken(500));
+    }
+
     private static boolean isSongBroken(int errorCode, Throwable cause) {
         return BrokenSongSkipper.isSongBroken(errorCode, cause);
     }

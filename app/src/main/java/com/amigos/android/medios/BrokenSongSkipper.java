@@ -10,6 +10,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.upstream.Loader;
 
 import java.io.EOFException;
@@ -67,10 +68,13 @@ class BrokenSongSkipper implements Player.Listener {
                 // The song ends too early, or the player crashed while reading it
                 return cause instanceof EOFException
                         || cause instanceof Loader.UnexpectedLoaderException;
+            case PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS:
+                return !(cause instanceof HttpDataSource.InvalidResponseCodeException)
+                        || isSongBroken(
+                                ((HttpDataSource.InvalidResponseCodeException) cause).responseCode);
             case PlaybackException.ERROR_CODE_UNSPECIFIED:
             case PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK:
             case PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
-            case PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS:
             case PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND:
             case PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE:
             case PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED:
@@ -85,5 +89,11 @@ class BrokenSongSkipper implements Player.Listener {
             default:
                 return false;
         }
+    }
+
+    /** Returns false if the server refuses the sign-in or is not ready, and not just this song. */
+    static boolean isSongBroken(int httpStatus) {
+        return httpStatus != 401 && httpStatus != 403
+                && httpStatus != 502 && httpStatus != 503 && httpStatus != 504;
     }
 }
