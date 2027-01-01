@@ -41,7 +41,7 @@ public final class MediosContract {
 
 
     public static final class MediosEntry implements BaseColumns {
-        /** The content URI to access the song data in the provider */
+        /** All songs. Those that are both on the phone and on a server are listed once. */
         public static final Uri CONTENT_URI = Uri.withAppendedPath(BASE_CONTENT_URI, PATH_MUSIC);
 
         /** The MIME type of the {@link #CONTENT_URI} for a list of songs.*/
@@ -73,7 +73,12 @@ public final class MediosContract {
         public static final String COLUMN_MUSIC_ARTIST = "artist";
         public static final String COLUMN_MUSIC_GENRE = "genre";
         public static final String COLUMN_MUSIC_YEAR = "year";
+        /** In milliseconds. */
         public static final String COLUMN_MUSIC_DURATION = "duration";
+        /** The same for the same song, see {@link SongMatcher}. */
+        static final String COLUMN_MUSIC_MATCH_KEY = "match_key";
+        /** The ID of the same song on the phone, or null. Only used for songs on a server. */
+        static final String COLUMN_MUSIC_COPY_OF = "copy_of";
 
         /** The {@link #COLUMN_MUSIC_SOURCE} of files on the phone. */
         public static final String SOURCE_PHONE = "phone";
@@ -82,12 +87,11 @@ public final class MediosContract {
         static final String SORT_ORDER = COLUMN_MUSIC_TITLE + " COLLATE LOCALIZED, "
                 + COLUMN_MUSIC_ARTIST + " COLLATE LOCALIZED, " + _ID;
 
-        /** The order of the songs on the album. Songs without a track number go last, A to Z. */
-        static final String ALBUM_SORT_ORDER = COLUMN_MUSIC_TRACK + " IS NULL, "
-                + COLUMN_MUSIC_TRACK + ", " + SORT_ORDER;
-
         /** Added to {@link #CONTENT_URI} to get one artist's songs. Empty for unknown artists. */
         static final String PARAM_ARTIST = "artist";
+
+        /** Added to {@link #CONTENT_URI} to get the songs of one source. */
+        static final String PARAM_SOURCE = "source";
 
         /** Added to {@link #CONTENT_URI} to get one album's songs, by album ID. */
         static final String PARAM_ALBUM = "album";
@@ -99,7 +103,17 @@ public final class MediosContract {
                     .build();
         }
 
-        /** The URI for one album's songs, which are in track order. */
+        /** The URI for everything from one source, even if the songs are on the phone as well. */
+        public static Uri songsBySource(String source) {
+            return CONTENT_URI.buildUpon()
+                    .appendQueryParameter(PARAM_SOURCE, source)
+                    .build();
+        }
+
+        /**
+         * The URI for one album's songs, which are in track order. If it's an album on a server, it
+         * has the phone's copy of the songs that are on the phone as well.
+         */
         public static Uri songsByAlbum(String albumId) {
             return CONTENT_URI.buildUpon()
                     .appendQueryParameter(PARAM_ALBUM, albumId)

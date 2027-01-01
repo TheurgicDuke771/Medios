@@ -70,13 +70,20 @@ class EmbyMusicSource implements MusicSource {
         return length == null ? 0 : Long.parseLong(length);
     }
 
+    /** Returns the exact length in milliseconds, or null if it is unknown. */
+    @Nullable
+    private static String getDuration(JSONObject song) {
+        long ticks = song.optLong("RunTimeTicks");
+        return ticks == 0 ? null : String.valueOf(ticks / TICKS_PER_MS);
+    }
+
     private Uri getUri(JSONObject song, String id) {
         Uri.Builder uri = new Uri.Builder().scheme(SCHEME).authority(server.id).appendPath(id);
         if (EmbyClient.needsConverting(song)) {
             uri.appendPath(CONVERTED);
-            long length = song.optLong("RunTimeTicks") / TICKS_PER_MS;
-            if (length > 0) {
-                uri.appendQueryParameter(LENGTH, String.valueOf(length));
+            String duration = getDuration(song);
+            if (duration != null) {
+                uri.appendQueryParameter(LENGTH, duration);
             }
         }
         return uri.build();
@@ -95,6 +102,7 @@ class EmbyMusicSource implements MusicSource {
         values.put(MediosEntry.COLUMN_MUSIC_ALBUM_ARTIST, getText(song, "AlbumArtist"));
         values.put(MediosEntry.COLUMN_MUSIC_TRACK, getTrack(song));
         values.put(MediosEntry.COLUMN_MUSIC_COVER, getCover(song, id, albumId));
+        values.put(MediosEntry.COLUMN_MUSIC_DURATION, getDuration(song));
         return values;
     }
 

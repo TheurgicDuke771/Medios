@@ -25,7 +25,8 @@ final class SongLibrary {
             MediosEntry.COLUMN_MUSIC_ALBUM_ID,
             MediosEntry.COLUMN_MUSIC_ALBUM_ARTIST,
             MediosEntry.COLUMN_MUSIC_TRACK,
-            MediosEntry.COLUMN_MUSIC_COVER
+            MediosEntry.COLUMN_MUSIC_COVER,
+            MediosEntry.COLUMN_MUSIC_DURATION
     };
 
     private SongLibrary() {}
@@ -85,9 +86,8 @@ final class SongLibrary {
     private static Map<ContentValues, Long> loadListedSongs(ContentResolver resolver,
             MusicSource source) {
         Map<ContentValues, Long> songs = new HashMap<>();
-        try (Cursor cursor = resolver.query(MediosEntry.CONTENT_URI, null,
-                MediosEntry.COLUMN_MUSIC_SOURCE + " = ?", new String[] {source.getId()},
-                MediosEntry._ID)) {
+        try (Cursor cursor = resolver.query(MediosEntry.songsBySource(source.getId()), null,
+                null, null, MediosEntry._ID)) {
             int id = cursor.getColumnIndexOrThrow(MediosEntry._ID);
             while (cursor.moveToNext()) {
                 ContentValues song = new ContentValues();

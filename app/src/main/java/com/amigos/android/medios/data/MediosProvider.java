@@ -71,6 +71,55 @@ public class MediosProvider extends ContentProvider {
             + " HAVING COUNT(*) * 2 > (SELECT COUNT(other.artist) FROM music AS other"
             + " WHERE other.album_id = music.album_id)))";
 
+    /**
+     * The same song on the phone. The length tells apart different versions of a song. It may
+     * differ a little, as it's an estimate for some files.
+     */
+    private static final String SAME_SONG = "SELECT MIN(phone._id) FROM music AS phone"
+            + " WHERE phone.source = '" + MediosEntry.SOURCE_PHONE + "'"
+            + " AND phone.match_key = music.match_key"
+            + " AND ABS(phone.duration - music.duration) <= ";
+
+    /**
+     * Finds the songs on servers that are on the phone as well, if possible on the same album.
+     * Different albums may have different songs with the same name, such as "Intro", so the length
+     * has to be almost the same then.
+     */
+    private static final String FIND_COPIES = "UPDATE music SET copy_of = IFNULL("
+            + "(" + SAME_SONG + "2000 AND (music.album IS NULL"
+            + " OR phone.album = music.album COLLATE NOCASE)), (" + SAME_SONG + "300))"
+            + " WHERE source != '" + MediosEntry.SOURCE_PHONE + "'";
+
+    private static final String IS_LISTED = MediosEntry.COLUMN_MUSIC_COPY_OF + " IS NULL";
+
+    /**
+     * The track number on the album ?1. The phone's copy of a server's song may have another one, as
+     * it may be from another album, and Android 10 leaves out the disc.
+     */
+    private static final String TRACK_ON_ALBUM = "CASE WHEN album_id = ?1 THEN track ELSE"
+            + " (SELECT MIN(song.track) FROM music AS song"
+            + " WHERE song.album_id = ?1 AND song.copy_of = music._id) END";
+
+    /** Songs without a track number go last. */
+    private static final String ALBUM_SORT_ORDER = TRACK_ON_ALBUM + " IS NULL, " + TRACK_ON_ALBUM
+            + ", " + MediosEntry.SORT_ORDER;
+
+    /** Albums that are both on the phone and on a server, with the number of songs in common. */
+    private static final String ALBUMS_ON_BOTH = "SELECT server.album_id AS server_album,"
+            + " phone.album_id AS phone_album, COUNT(*) AS server_songs,"
+            + " COUNT(DISTINCT phone._id) AS phone_songs"
+            + " FROM music AS server JOIN music AS phone ON server.copy_of = phone._id"
+            + " WHERE server.album = phone.album COLLATE NOCASE"
+            + " GROUP BY server.album_id, phone.album_id";
+
+    /** Of the {@link #ALBUMS_ON_BOTH}, the ones that have nothing more than the other one. */
+    private static final String REDUNDANT_ALBUMS = "SELECT CASE"
+            + " WHEN server_songs = (SELECT COUNT(*) FROM music WHERE album_id = server_album)"
+            + " THEN server_album"
+            + " WHEN phone_songs = (SELECT COUNT(*) FROM music WHERE album_id = phone_album)"
+            + " THEN phone_album"
+            + " ELSE '' END FROM (" + ALBUMS_ON_BOTH + ")";
+
     /** Database helper object */
     private MediosDbHelper mDbHelper;
 
@@ -93,6 +142,7 @@ public class MediosProvider extends ContentProvider {
         int match = sUriMatcher.match(uri);
         switch (match){
             case MUSIC:
+                String source = uri.getQueryParameter(MediosEntry.PARAM_SOURCE);
                 String artist = uri.getQueryParameter(MediosEntry.PARAM_ARTIST);
                 if (artist != null) {
                     boolean unknown = artist.isEmpty();
@@ -102,11 +152,20 @@ public class MediosProvider extends ContentProvider {
                 }
                 String album = uri.getQueryParameter(MediosEntry.PARAM_ALBUM);
                 if (album != null) {
-                    selection = MediosEntry.COLUMN_MUSIC_ALBUM_ID + " = ?";
+                    selection = MediosEntry._ID + " IN (SELECT IFNULL("
+                            + MediosEntry.COLUMN_MUSIC_COPY_OF + ", " + MediosEntry._ID + ") FROM "
+                            + MediosEntry.TABLE_NAME + " WHERE "
+                            + MediosEntry.COLUMN_MUSIC_ALBUM_ID + " = ?1)";
                     selectionArgs = new String[] { album };
+                } else if (source != null) {
+                    selection = MediosEntry.COLUMN_MUSIC_SOURCE + " = ?";
+                    selectionArgs = new String[] { source };
+                } else {
+                    selection = selection == null
+                            ? IS_LISTED : "(" + selection + ") AND " + IS_LISTED;
                 }
                 if (sortOrder == null) {
-                    sortOrder = album != null ? MediosEntry.ALBUM_SORT_ORDER : MediosEntry.SORT_ORDER;
+                    sortOrder = album != null ? ALBUM_SORT_ORDER : MediosEntry.SORT_ORDER;
                 }
                 //Query the table directly with the given projection, selection, selection arguments, and sort order.
                 // The cursor could contain multiple rows of the music table.
@@ -146,7 +205,7 @@ public class MediosProvider extends ContentProvider {
                                 MediosEntry.COLUMN_MUSIC_ARTIST,
                                 "COUNT(*) AS " + ArtistEntry.COLUMN_SONG_COUNT
                         },
-                        null,
+                        IS_LISTED,
                         null,
                         MediosEntry.COLUMN_MUSIC_ARTIST + " COLLATE NOCASE",
                         null,
@@ -167,7 +226,9 @@ public class MediosProvider extends ContentProvider {
                                 "COUNT(DISTINCT " + MediosEntry.COLUMN_MUSIC_ARTIST
                                         + " COLLATE NOCASE) AS " + AlbumEntry.COLUMN_ARTIST_COUNT
                         },
-                        MediosEntry.COLUMN_MUSIC_ALBUM_ID + " IS NOT NULL",
+                        MediosEntry.COLUMN_MUSIC_ALBUM_ID + " IS NOT NULL AND "
+                                + MediosEntry.COLUMN_MUSIC_ALBUM_ID
+                                + " NOT IN (" + REDUNDANT_ALBUMS + ")",
                         null,
                         MediosEntry.COLUMN_MUSIC_ALBUM_ID,
                         null,
@@ -209,17 +270,27 @@ public class MediosProvider extends ContentProvider {
         SQLiteDatabase database = mDbHelper.getWritableDatabase();
 
         // Insert the new song with the given values
-        long id = database.insert(MediosEntry.TABLE_NAME, null, values);
+        long id = insertSong(database, values);
         if (id == -1) {
             Log.e(MediosProvider.class.getSimpleName(), "Failed to insert row for " + uri);
             return null;
         }
+
+        database.execSQL(FIND_COPIES);
 
         // Notify all listeners that the data has changed for the medios content URI
         getContext().getContentResolver().notifyChange(uri, null);
 
         // return the new URI with the ID appended to the end of it
         return ContentUris.withAppendedId(uri, id);
+    }
+
+    private static long insertSong(SQLiteDatabase database, ContentValues song) {
+        ContentValues row = new ContentValues(song);
+        row.put(MediosEntry.COLUMN_MUSIC_MATCH_KEY, SongMatcher.getKey(
+                song.getAsString(MediosEntry.COLUMN_MUSIC_TITLE),
+                song.getAsString(MediosEntry.COLUMN_MUSIC_ARTIST)));
+        return database.insert(MediosEntry.TABLE_NAME, null, row);
     }
 
     /** Adds all the songs in one transaction, which is much faster than one at a time. */
@@ -233,10 +304,11 @@ public class MediosProvider extends ContentProvider {
         database.beginTransaction();
         try {
             for (ContentValues song : songs) {
-                if (database.insert(MediosEntry.TABLE_NAME, null, song) != -1) {
+                if (insertSong(database, song) != -1) {
                     added++;
                 }
             }
+            database.execSQL(FIND_COPIES);
             database.setTransactionSuccessful();
         } finally {
             database.endTransaction();
@@ -270,9 +342,10 @@ public class MediosProvider extends ContentProvider {
         if (sUriMatcher.match(uri) != MUSIC) {
             throw new IllegalArgumentException("Deletion is not supported for " + uri);
         }
-        int deleted = mDbHelper.getWritableDatabase()
-                .delete(MediosEntry.TABLE_NAME, selection, selectionArgs);
+        SQLiteDatabase database = mDbHelper.getWritableDatabase();
+        int deleted = database.delete(MediosEntry.TABLE_NAME, selection, selectionArgs);
         if (deleted > 0) {
+            database.execSQL(FIND_COPIES);
             getContext().getContentResolver().notifyChange(uri, null);
         }
         return deleted;
