@@ -12,6 +12,7 @@
     <string name="skip_forward">Forward 10 seconds</string>
     <string name="loading">Loading</string>
     <string name="playback_error">Can\'t play this song</string>
+    <string name="song_playback_error">Can\'t play “%s”</string>
     <string name="tab_songs">Songs</string>
     <string name="tab_albums">Albums</string>
     <string name="tab_artists">Artists</string>
