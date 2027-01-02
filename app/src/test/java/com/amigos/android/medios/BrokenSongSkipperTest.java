@@ -1,5 +1,6 @@
 package com.amigos.android.medios;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -48,6 +49,16 @@ public class BrokenSongSkipperTest {
                 PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS));
         assertFalse(BrokenSongSkipper.isFormatProblem(
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED));
+    }
+
+    @Test
+    public void convertedSongKeepsItsPlaceWhenShuffled() {
+        assertArrayEquals(new int[] {4, 0, 1, 2, 3},
+                BrokenSongSkipper.addToShuffleOrder(new int[] {3, 0, 1, 2}, 1));
+        assertArrayEquals(new int[] {3, 4, 0, 2, 1},
+                BrokenSongSkipper.addToShuffleOrder(new int[] {3, 0, 2, 1}, 3));
+        assertArrayEquals(new int[] {0, 1},
+                BrokenSongSkipper.addToShuffleOrder(new int[] {0}, 0));
     }
 
     private static boolean isSongBroken(int errorCode, Throwable cause) {

@@ -11,9 +11,12 @@ import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.Timeline;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.HttpDataSource;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.ShuffleOrder;
 import androidx.media3.exoplayer.upstream.Loader;
 
 import java.io.EOFException;
@@ -27,11 +30,11 @@ class BrokenSongSkipper implements Player.Listener {
     private static final int MAX_SKIPS = 10;
 
     private final Context context;
-    private final Player player;
+    private final ExoPlayer player;
     private int skips;
     private Toast message;
 
-    BrokenSongSkipper(Context context, Player player) {
+    BrokenSongSkipper(Context context, ExoPlayer player) {
         this.context = context;
         this.player = player;
     }
@@ -87,12 +90,40 @@ class BrokenSongSkipper implements Player.Listener {
     }
 
     /** Doesn't replace the song in place, as the player could go on with another one then. */
+    @OptIn(markerClass = UnstableApi.class) // For the shuffle order
     private void playInstead(MediaItem song) {
         int index = player.getCurrentMediaItemIndex();
         long position = player.getCurrentPosition();
+        int[] order = getShuffleOrder(player.getCurrentTimeline());
         player.addMediaItem(index + 1, song);
+        // Otherwise it gets a random place, and the songs in between are left out or played again
+        player.setShuffleOrder(new ShuffleOrder.DefaultShuffleOrder(
+                addToShuffleOrder(order, index), System.nanoTime()));
         player.seekTo(index + 1, position);
         player.removeMediaItem(index);
+    }
+
+    private static int[] getShuffleOrder(Timeline playlist) {
+        int[] order = new int[playlist.getWindowCount()];
+        int index = playlist.getFirstWindowIndex(true);
+        for (int i = 0; i < order.length; i++) {
+            order[i] = index;
+            index = playlist.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true);
+        }
+        return order;
+    }
+
+    /** Returns the order after adding a song behind the one at the index, also when shuffled. */
+    static int[] addToShuffleOrder(int[] order, int index) {
+        int[] result = new int[order.length + 1];
+        int length = 0;
+        for (int song : order) {
+            result[length++] = song > index ? song + 1 : song;
+            if (song == index) {
+                result[length++] = index + 1;
+            }
+        }
+        return result;
     }
 
     /** Returns false if there is no other song to go on with. */

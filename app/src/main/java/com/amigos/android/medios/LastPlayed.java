@@ -16,13 +16,20 @@ import java.util.List;
 final class LastPlayed {
     private static final String PREF_NAME = "medios-last-played";
     private static final String KEY_LIST = "list";
+    private static final String KEY_SHUFFLED = "shuffled";
     private static final String KEY_SONG = "song";
     private static final String KEY_POSITION = "position";
 
     private LastPlayed() {}
 
-    static void saveList(Context context, Uri songs) {
-        getPreferences(context).edit().putString(KEY_LIST, songs.toString()).apply();
+    static void saveList(Context context, Uri songs, boolean shuffled) {
+        getPreferences(context).edit().putString(KEY_LIST, songs.toString())
+                .putBoolean(KEY_SHUFFLED, shuffled).apply();
+    }
+
+    /** Whether the list was played in random order. */
+    static boolean isShuffled(Context context) {
+        return getPreferences(context).getBoolean(KEY_SHUFFLED, false);
     }
 
     static void saveSong(Context context, MediaItem song, long positionMs) {
