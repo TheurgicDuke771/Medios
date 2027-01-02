@@ -33,8 +33,8 @@ final class EmbyClient {
     /** What Android can play. The server converts everything else. */
     private static final String PLAYABLE = "mp3,aac,m4a,m4b,flac,ogg,oga,opus,wav,webm,webma,mka";
 
-    interface SongHandler {
-        void onSong(JSONObject song) throws JSONException;
+    interface PageHandler {
+        void onPage(JSONArray songs) throws JSONException;
     }
 
     /** Thrown if the user name or password is wrong. */
@@ -87,17 +87,15 @@ final class EmbyClient {
         }
     }
 
-    /** Calls the handler for each song in the libraries that the user can see. */
-    void loadSongs(EmbyServer server, SongHandler handler) throws IOException, JSONException {
+    /** Finds the songs in the libraries that the user can see. Calls the handler for each page. */
+    void loadSongs(EmbyServer server, PageHandler handler) throws IOException, JSONException {
         for (int start = 0; ; start += PAGE_SIZE) {
             JSONArray songs = request(server.url, "/Users/" + server.userId + "/Items"
                     + "?Recursive=true&IncludeItemTypes=Audio&SortBy=SortName&EnableUserData=false"
                     + "&Fields=Container"
                     + "&StartIndex=" + start + "&Limit=" + PAGE_SIZE, server.token, null)
                     .getJSONArray("Items");
-            for (int i = 0; i < songs.length(); i++) {
-                handler.onSong(songs.getJSONObject(i));
-            }
+            handler.onPage(songs);
             if (songs.length() < PAGE_SIZE) {
                 return;
             }

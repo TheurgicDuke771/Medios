@@ -17,6 +17,19 @@
         app:tabSelectedTextColor="@color/textColorPrimary"
         app:tabTextColor="@color/textColorSecondary" />
 
+    <!--Only shown if it takes a while, so that it doesn't flash each time the app is opened-->
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/loading_songs"
+        android:indeterminate="true"
+        android:visibility="invisible"
+        app:indicatorColor="@color/colorAccent"
+        app:minHideDelay="500"
+        app:showDelay="1000"
+        app:trackColor="@android:color/transparent" />
+
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/pager"
         android:layout_width="match_parent"

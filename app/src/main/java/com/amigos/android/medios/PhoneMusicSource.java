@@ -17,6 +17,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -61,9 +62,8 @@ class PhoneMusicSource implements MusicSource {
         return hasHiddenSongs;
     }
 
-    @Nullable
     @Override
-    public List<ContentValues> loadSongs() {
+    public boolean loadSongs(Consumer<List<ContentValues>> handler) {
         List<ContentValues> songs = new ArrayList<>();
         // Used to list a song once if it is saved in several folders
         Set<List<String>> found = new HashSet<>();
@@ -85,7 +85,7 @@ class PhoneMusicSource implements MusicSource {
         try (Cursor cursor = resolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 projection.toArray(new String[0]), IS_SONG, null, MediaStore.Audio.Media.DATA)) {
             if (cursor == null) {
-                return null;
+                return false;
             }
             while (cursor.moveToNext()) {
                 File file = new File(cursor.getString(0));
@@ -117,7 +117,8 @@ class PhoneMusicSource implements MusicSource {
                 songs.add(song);
             }
         }
-        return songs;
+        handler.accept(songs);
+        return true;
     }
 
     /** Older versions of Android use the title of the file even if it is blank. */

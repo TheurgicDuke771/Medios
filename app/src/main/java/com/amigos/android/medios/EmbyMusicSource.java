@@ -18,6 +18,7 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** The songs on an Emby server. */
 class EmbyMusicSource implements MusicSource {
@@ -47,18 +48,22 @@ class EmbyMusicSource implements MusicSource {
         return SCHEME + ":" + server.id;
     }
 
-    @Nullable
     @Override
-    public List<ContentValues> loadSongs() {
-        List<ContentValues> songs = new ArrayList<>();
+    public boolean loadSongs(Consumer<List<ContentValues>> handler) {
         try {
-            new EmbyClient(context).loadSongs(server, song -> songs.add(toContentValues(song)));
+            new EmbyClient(context).loadSongs(server, page -> {
+                List<ContentValues> songs = new ArrayList<>();
+                for (int i = 0; i < page.length(); i++) {
+                    songs.add(toContentValues(page.getJSONObject(i)));
+                }
+                handler.accept(songs);
+            });
         } catch (IOException | JSONException e) {
             // Away from home, for example
             Log.w(EmbyMusicSource.class.getSimpleName(), "Could not get songs from server", e);
-            return null;
+            return false;
         }
-        return songs;
+        return true;
     }
 
     static boolean isConverted(Uri song) {
