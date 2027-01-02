@@ -1,7 +1,6 @@
 package com.amigos.android.medios;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -10,6 +9,8 @@ import android.content.Context;
 import android.net.Uri;
 
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -38,7 +39,7 @@ public class LastPlayedTest {
             song.put(MediosEntry.COLUMN_MUSIC_SOURCE, SOURCE);
             context.getContentResolver().insert(MediosEntry.CONTENT_URI, song);
         }
-        LastPlayed.saveList(context, SONGS, false);
+        LastPlayed.saveList(context, SONGS);
     }
 
     @After
@@ -59,11 +60,24 @@ public class LastPlayedTest {
     }
 
     @Test
-    public void remembersShuffle() {
-        LastPlayed.saveList(context, SONGS, true);
-        assertTrue(LastPlayed.isShuffled(context));
-        LastPlayed.saveList(context, SONGS, false);
-        assertFalse(LastPlayed.isShuffled(context));
+    public void remembersShuffleAndRepeat() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            ExoPlayer player = new ExoPlayer.Builder(context).build();
+            player.setShuffleModeEnabled(true);
+            player.setRepeatMode(Player.REPEAT_MODE_OFF);
+            LastPlayed.savePlayOrder(context, player);
+
+            player.setShuffleModeEnabled(false);
+            player.setRepeatMode(Player.REPEAT_MODE_ONE);
+            LastPlayed.restorePlayOrder(context, player);
+            assertTrue(player.getShuffleModeEnabled());
+            assertEquals(Player.REPEAT_MODE_OFF, player.getRepeatMode());
+
+            player.setShuffleModeEnabled(false);
+            player.setRepeatMode(Player.REPEAT_MODE_ALL);
+            LastPlayed.savePlayOrder(context, player);
+            player.release();
+        });
     }
 
     @Test

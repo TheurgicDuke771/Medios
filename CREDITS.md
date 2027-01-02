@@ -41,5 +41,6 @@ The full list and the licence texts are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY
   Changes: resized, corners rounded, and a drawn vinyl record and shadow added behind it.
 - **Cover of songs without one** (`defaultalbumart.jpg` in `app/src/main/res/`):
   designed by [Freepik](https://www.freepik.com), now called Magnific.
-- **Play and shuffle icons** (`ic_play.xml` and `ic_shuffle.xml` in `app/src/main/res/drawable/`):
+- **Play, shuffle, repeat and skip icons** (`ic_play.xml`, `ic_shuffle.xml`, `ic_repeat.xml`,
+  `ic_repeat_one.xml`, `ic_replay_10.xml` and `ic_forward_10.xml` in `app/src/main/res/drawable/`):
   [Material Icons](https://github.com/google/material-design-icons) by Google (Apache 2.0).
