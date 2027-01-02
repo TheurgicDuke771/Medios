@@ -57,6 +57,30 @@
             android:layout_alignParentTop="true"
             android:text="@string/time2" />
 
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerHorizontal="true"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btShuffle"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/toggle_background"
+                android:contentDescription="@string/shuffle_off"
+                android:scaleType="center"
+                app:srcCompat="@drawable/ic_shuffle" />
+
+            <ImageButton
+                android:id="@+id/btRepeat"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/toggle_background"
+                android:contentDescription="@string/repeat_all"
+                android:scaleType="center"
+                app:srcCompat="@drawable/ic_repeat" />
+        </LinearLayout>
     </RelativeLayout>
 
     <LinearLayout

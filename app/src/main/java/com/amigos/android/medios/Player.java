@@ -23,6 +23,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.util.Util;
 import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionToken;
 
@@ -55,6 +56,7 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
     private boolean isLoading;
     private final Runnable showLoadingSign = () -> loadingSign.setVisibility(View.VISIBLE);
     ImageButton btPlay, btNxt, btPv;
+    private ImageButton btShuffle, btRepeat;
     ImageView sImage;
     TextView timer1, timer2;
 
@@ -99,6 +101,11 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         btPv.setOnClickListener(this);
         findViewById(R.id.btBack).setOnClickListener(this);
         findViewById(R.id.btForward).setOnClickListener(this);
+
+        btShuffle = findViewById(R.id.btShuffle);
+        btRepeat = findViewById(R.id.btRepeat);
+        btShuffle.setOnClickListener(this);
+        btRepeat.setOnClickListener(this);
 
         btNxt.setOnLongClickListener(this);
         btPv.setOnLongClickListener(this);
@@ -187,7 +194,7 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
             int index = shuffle ? new Random().nextInt(playlist.size())
                     : Playlist.indexOf(playlist,
                             String.valueOf(getIntent().getLongExtra(EXTRA_SONG_ID, -1)));
-            LastPlayed.saveList(this, songs, shuffle);
+            LastPlayed.saveList(this, songs);
             controller.setShuffleModeEnabled(shuffle);
             controller.setMediaItems(playlist, Math.max(0, index), 0);
             controller.prepare();
@@ -243,7 +250,34 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         }
     }
 
+    private static int getNextRepeatMode(int mode) {
+        switch (mode) {
+            case androidx.media3.common.Player.REPEAT_MODE_ALL:
+                return androidx.media3.common.Player.REPEAT_MODE_ONE;
+            case androidx.media3.common.Player.REPEAT_MODE_ONE:
+                return androidx.media3.common.Player.REPEAT_MODE_OFF;
+            default:
+                return androidx.media3.common.Player.REPEAT_MODE_ALL;
+        }
+    }
+
+    private void showPlayOrder() {
+        boolean shuffled = controller.getShuffleModeEnabled();
+        btShuffle.setSelected(shuffled);
+        btShuffle.setContentDescription(
+                getString(shuffled ? R.string.shuffle_on : R.string.shuffle_off));
+
+        int repeatMode = controller.getRepeatMode();
+        boolean one = repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE;
+        boolean off = repeatMode == androidx.media3.common.Player.REPEAT_MODE_OFF;
+        btRepeat.setSelected(!off);
+        btRepeat.setImageResource(one ? R.drawable.ic_repeat_one : R.drawable.ic_repeat);
+        btRepeat.setContentDescription(getString(off ? R.string.repeat_off
+                : one ? R.string.repeat_one : R.string.repeat_all));
+    }
+
     private void showPlaybackState() {
+        showPlayOrder();
         btPlay.setImageResource(isPlayingOrBuffering() ? R.drawable.ic_media_pause : R.drawable.ic_media_play);
         setLoading(controller.getPlayWhenReady() && controller.getPlaybackState()
                 == androidx.media3.common.Player.STATE_BUFFERING);
@@ -306,11 +340,18 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
             return;
         }
         int id = v.getId();
+        if (id == R.id.btShuffle) {
+            controller.setShuffleModeEnabled(!controller.getShuffleModeEnabled());
+            return;
+        } else if (id == R.id.btRepeat) {
+            controller.setRepeatMode(getNextRepeatMode(controller.getRepeatMode()));
+            return;
+        }
         if (id == R.id.btPlay) {
             if (isPlayingOrBuffering()) {
                 controller.pause();
             } else {
-                controller.play();
+                Util.handlePlayButtonAction(controller);
             }
         } else if (id == R.id.btBack) {
             controller.seekBack();

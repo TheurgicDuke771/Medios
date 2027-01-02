@@ -63,7 +63,8 @@ public class PlaybackService extends MediaSessionService {
                 .setSeekBackIncrementMs(SKIP_MS)
                 .setSeekForwardIncrementMs(SKIP_MS)
                 .build();
-        player.setRepeatMode(Player.REPEAT_MODE_ALL);
+        LastPlayed.restorePlayOrder(this, player);
+        player.addListener(new ShuffleStarter(player));
         player.addListener(new BrokenSongSkipper(this, player));
         player.addListener(new Player.Listener() {
             @Override
@@ -71,6 +72,10 @@ public class PlaybackService extends MediaSessionService {
                 if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION,
                         Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY)) {
                     saveLastPlayed(player);
+                }
+                if (events.containsAny(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                        Player.EVENT_REPEAT_MODE_CHANGED)) {
+                    LastPlayed.savePlayOrder(PlaybackService.this, player);
                 }
             }
         });
@@ -126,7 +131,9 @@ public class PlaybackService extends MediaSessionService {
     private void saveLastPlayed(Player player) {
         MediaItem song = player.getCurrentMediaItem();
         if (song != null) {
-            LastPlayed.saveSong(this, song, player.getCurrentPosition());
+            // After the last song, going on from its end would play nothing
+            boolean ended = player.getPlaybackState() == Player.STATE_ENDED;
+            LastPlayed.saveSong(this, song, ended ? 0 : player.getCurrentPosition());
         }
     }
 
@@ -229,7 +236,6 @@ public class PlaybackService extends MediaSessionService {
                 return Futures.immediateFailedFuture(
                         new IllegalStateException("Nothing was played yet"));
             }
-            session.getPlayer().setShuffleModeEnabled(LastPlayed.isShuffled(PlaybackService.this));
             return Futures.immediateFuture(new MediaSession.MediaItemsWithStartPosition(
                     toPlayable(last.mediaItems), last.startIndex, last.startPositionMs));
         }
