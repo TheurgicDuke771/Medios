@@ -30,8 +30,12 @@ final class EmbyClient {
     /** A large library doesn't fit in memory at once. */
     private static final int PAGE_SIZE = 1_000;
 
-    /** What Android can play. The server converts everything else. */
-    private static final String PLAYABLE = "mp3,aac,m4a,m4b,flac,ogg,oga,opus,wav,webm,webma,mka";
+    /**
+     * What Android can play. The server converts everything else. Emby calls audiobooks (m4b) mp4,
+     * and mka files mkv.
+     */
+    private static final String PLAYABLE =
+            "mp3,aac,m4a,m4b,mp4,flac,ogg,oga,opus,wav,webm,webma,mka,mkv";
 
     interface PageHandler {
         void onPage(JSONArray songs) throws JSONException;

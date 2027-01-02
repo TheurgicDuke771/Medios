@@ -38,6 +38,18 @@ public class BrokenSongSkipperTest {
         assertTrue(BrokenSongSkipper.isSongBroken(500));
     }
 
+    @Test
+    public void convertsOnlyIfFormatIsTheProblem() {
+        assertTrue(BrokenSongSkipper.isFormatProblem(
+                PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED));
+        assertTrue(BrokenSongSkipper.isFormatProblem(
+                PlaybackException.ERROR_CODE_DECODER_INIT_FAILED));
+        assertFalse(BrokenSongSkipper.isFormatProblem(
+                PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS));
+        assertFalse(BrokenSongSkipper.isFormatProblem(
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED));
+    }
+
     private static boolean isSongBroken(int errorCode, Throwable cause) {
         return BrokenSongSkipper.isSongBroken(errorCode, cause);
     }
