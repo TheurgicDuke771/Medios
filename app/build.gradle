@@ -1,3 +1,5 @@
+import javax.inject.Inject
+
 plugins {
     id 'com.android.application'
 }
@@ -10,9 +12,12 @@ android {
         applicationId = 'com.amigos.android.medios'
         minSdk = 24
         targetSdk = 37
-        versionCode = 15
+        versionCode = 16
         versionName = '0.7 beta'
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    buildFeatures {
+        buildConfig = true // For the version on the About page
     }
     buildTypes {
         release {
@@ -24,6 +29,34 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// Everyone who gets the app has to get the licences too, so the About page shows them
+abstract class CopyLicences extends DefaultTask {
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getLicences()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @Inject
+    abstract FileSystemOperations getFiles()
+
+    @TaskAction
+    void copy() {
+        files.sync {
+            from licences
+            into outputDirectory
+        }
+    }
+}
+
+def copyLicences = tasks.register('copyLicences', CopyLicences) {
+    licences.from rootProject.file('LICENSE'), rootProject.file('THIRD_PARTY_LICENSES.md')
+}
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    variant.sources.assets.addGeneratedSourceDirectory(copyLicences) { it.outputDirectory }
 }
 
 dependencies {

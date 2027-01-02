@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/aboutScroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/aboutTexts"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="16dp">
+
+        <TextView
+            android:id="@+id/version"
+            style="@style/AboutTitle" />
+
+        <TextView
+            style="@style/AboutText"
+            android:text="@string/about_description" />
+
+        <TextView
+            style="@style/AboutTitle"
+            android:text="@string/about_art_title" />
+
+        <TextView
+            style="@style/AboutText"
+            android:text="@string/about_default_cover" />
+
+        <TextView
+            style="@style/AboutText"
+            android:text="@string/about_intro_cover" />
+
+        <TextView
+            style="@style/AboutText"
+            android:text="@string/about_icons" />
+
+        <TextView
+            style="@style/AboutTitle"
+            android:text="@string/about_ideas_title" />
+
+        <TextView
+            style="@style/AboutText"
+            android:text="@string/about_ideas" />
+
+        <TextView
+            style="@style/AboutTitle"
+            android:text="@string/about_libraries_title" />
+
+        <TextView
+            style="@style/AboutText"
+            android:text="@string/about_libraries" />
+
+        <TextView
+            style="@style/AboutTitle"
+            android:text="@string/about_licences_title" />
+
+        <Button
+            android:id="@+id/licence_medios"
+            style="@style/PlayButton"
+            android:layout_marginStart="-8dp"
+            android:text="@string/licence_medios" />
+
+        <Button
+            android:id="@+id/licence_libraries"
+            style="@style/PlayButton"
+            android:layout_marginStart="-8dp"
+            android:text="@string/licence_libraries" />
+    </LinearLayout>
+</ScrollView>

@@ -3,17 +3,15 @@
 Medios itself is under the [GPL-3.0](LICENSE). The app also contains the libraries below, which keep
 their own licences. See [CREDITS.md](CREDITS.md) for artwork and the projects we learned from.
 
-| Library | Licence |
-|---|---|
-| [AndroidX](https://github.com/androidx/androidx), including [Media3](https://github.com/androidx/media), by the [Android Open Source Project](https://source.android.com) | [Apache 2.0](#apache-license-20) |
-| [Material Components for Android](https://github.com/material-components/material-components-android) | [Apache 2.0](#apache-license-20) |
-| [Material Icons](https://github.com/google/material-design-icons) | [Apache 2.0](#apache-license-20) |
-| [Guava](https://github.com/google/guava) | [Apache 2.0](#apache-license-20) |
-| [Error Prone annotations](https://github.com/google/error-prone) | [Apache 2.0](#apache-license-20) |
-| [Kotlin](https://github.com/JetBrains/kotlin), with [coroutines](https://github.com/Kotlin/kotlinx.coroutines) and [serialization](https://github.com/Kotlin/kotlinx.serialization) | [Apache 2.0](#apache-license-20) |
-| [JetBrains annotations](https://github.com/JetBrains/java-annotations) | [Apache 2.0](#apache-license-20) |
-| [JSpecify](https://github.com/jspecify/jspecify) | [Apache 2.0](#apache-license-20) |
-| [Glide](https://github.com/bumptech/glide) | [BSD, with parts under other licences](#glide) |
+- [AndroidX](https://github.com/androidx/androidx), including [Media3](https://github.com/androidx/media), by the [Android Open Source Project](https://source.android.com): [Apache 2.0](#apache-license-20)
+- [Material Components for Android](https://github.com/material-components/material-components-android): [Apache 2.0](#apache-license-20)
+- [Material Icons](https://github.com/google/material-design-icons): [Apache 2.0](#apache-license-20)
+- [Guava](https://github.com/google/guava): [Apache 2.0](#apache-license-20)
+- [Error Prone annotations](https://github.com/google/error-prone): [Apache 2.0](#apache-license-20)
+- [Kotlin](https://github.com/JetBrains/kotlin), with [coroutines](https://github.com/Kotlin/kotlinx.coroutines) and [serialization](https://github.com/Kotlin/kotlinx.serialization): [Apache 2.0](#apache-license-20)
+- [JetBrains annotations](https://github.com/JetBrains/java-annotations): [Apache 2.0](#apache-license-20)
+- [JSpecify](https://github.com/jspecify/jspecify): [Apache 2.0](#apache-license-20)
+- [Glide](https://github.com/bumptech/glide): [BSD, with parts under other licences](#glide)
 
 Guava, Kotlin and the annotations aren't used by Medios directly. Other libraries bring them in.
 

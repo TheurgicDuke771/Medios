@@ -54,6 +54,12 @@
             android:label="@string/emby_server" />
 
         <activity
+            android:name=".AboutActivity"
+            android:label="@string/about" />
+
+        <activity android:name=".LicenceActivity" />
+
+        <activity
             android:name=".Player"
             android:launchMode="singleTop" />
 

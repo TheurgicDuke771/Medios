@@ -49,6 +49,22 @@
     <string name="server_wrong_login">The user name or password is wrong.</string>
     <string name="server_insecure">This server is outside your home network, so its address has to start with https. Otherwise, others could see your password.</string>
 
+    <string name="about">About Medios</string>
+    <!--For example: Medios 0.7-->
+    <string name="about_version">Medios %s</string>
+    <string name="about_description">A music player for the songs on your phone and on your own server. It\'s free and open source: <a href="https://github.com/TheurgicDuke771/Medios">see the code on GitHub</a>.</string>
+    <string name="about_art_title">Pictures</string>
+    <string name="about_default_cover">Cover of songs without one: designed by <a href="https://www.freepik.com">Freepik</a></string>
+    <string name="about_intro_cover">Cover on the first slide: <i>Dirty Wings</i> by <a href="https://www.joshwoodward.com/">Josh Woodward</a>, <a href="https://creativecommons.org/licenses/by/3.0/us/">CC BY 3.0 US</a>, with a record and a shadow added</string>
+    <string name="about_icons">Some icons: <a href="https://github.com/google/material-design-icons">Material Icons</a> by Google</string>
+    <string name="about_ideas_title">Projects we learned from</string>
+    <string name="about_ideas"><a href="https://github.com/HochleistungsChilla/K56">K56</a>, <a href="https://github.com/yuzicapp/yuzic">Yuzic</a>, <a href="https://github.com/Moonfin-Client/Moonfin-Core">Moonfin</a> and <a href="https://github.com/MetrolistGroup/Metrolist">Metrolist</a>. We also looked at <a href="https://github.com/brahmkshatriya/echo">Echo</a>, <a href="https://github.com/finamp-app/finamp">Finamp</a> and <a href="https://github.com/TheZupZup/Linthra">Linthra</a>.</string>
+    <string name="about_libraries_title">Built with</string>
+    <string name="about_libraries"><a href="https://source.android.com">Android Open Source Project</a>, with AndroidX and <a href="https://github.com/androidx/media">Media3</a>, <a href="https://github.com/material-components/material-components-android">Material Components</a> and <a href="https://github.com/bumptech/glide">Glide</a></string>
+    <string name="about_licences_title">Licences</string>
+    <string name="licence_medios">Licence of Medios (GPL-3.0)</string>
+    <string name="licence_libraries">Licences of the libraries</string>
+
     <string name="intro_welcome_title">Love music?</string>
     <string name="intro_welcome_description">Medios brings your music together.</string>
     <string name="intro_welcome_button">Let\'s start</string>
