@@ -1,7 +1,9 @@
 package com.amigos.android.medios;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import android.content.ContentValues;
 import android.content.Context;
@@ -36,7 +38,7 @@ public class LastPlayedTest {
             song.put(MediosEntry.COLUMN_MUSIC_SOURCE, SOURCE);
             context.getContentResolver().insert(MediosEntry.CONTENT_URI, song);
         }
-        LastPlayed.saveList(context, SONGS);
+        LastPlayed.saveList(context, SONGS, false);
     }
 
     @After
@@ -54,6 +56,14 @@ public class LastPlayedTest {
         assertEquals(3, last.mediaItems.size());
         assertEquals(song.mediaId, last.mediaItems.get(last.startIndex).mediaId);
         assertEquals(5_000, last.startPositionMs);
+    }
+
+    @Test
+    public void remembersShuffle() {
+        LastPlayed.saveList(context, SONGS, true);
+        assertTrue(LastPlayed.isShuffled(context));
+        LastPlayed.saveList(context, SONGS, false);
+        assertFalse(LastPlayed.isShuffled(context));
     }
 
     @Test

@@ -30,19 +30,23 @@ import com.bumptech.glide.Glide;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 /** The now playing screen: a remote control for {@link PlaybackService}. */
 public class Player extends AppCompatActivity implements View.OnClickListener, View.OnLongClickListener, View.OnTouchListener {
+    /** The song to start with. Without it, this is the first one of the list in the data URI. */
     static final String EXTRA_SONG_ID = "songId";
+    /** Whether to play the list in random order, starting with any of the songs. */
+    static final String EXTRA_SHUFFLE = "shuffle";
     private static final String STATE_PLAY_REQUESTED = "playRequested";
     private static final long LOADING_SIGN_DELAY_MS = 500;
 
     private ListenableFuture<MediaController> controllerFuture;
     // Null until connected to PlaybackService
     private MediaController controller;
-    // True until the song picked in MainActivity has been handed to PlaybackService
+    // True until the songs picked in a list have been handed to PlaybackService
     private boolean playRequested;
     private String shownMediaId;
 
@@ -108,7 +112,7 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
         timer2 = (TextView) findViewById(R.id.timer2);
 
         playRequested = savedInstanceState == null
-                ? getIntent().hasExtra(EXTRA_SONG_ID)
+                ? getIntent().getData() != null
                 : savedInstanceState.getBoolean(STATE_PLAY_REQUESTED);
 
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -174,9 +178,17 @@ public class Player extends AppCompatActivity implements View.OnClickListener, V
             playRequested = false;
             Uri songs = getIntent().getData();
             List<MediaItem> playlist = Playlist.load(this, songs);
-            int index = Playlist.indexOf(playlist,
-                    String.valueOf(getIntent().getLongExtra(EXTRA_SONG_ID, -1)));
-            LastPlayed.saveList(this, songs);
+            if (playlist.isEmpty()) {
+                // The songs were removed just now
+                openSongList();
+                return;
+            }
+            boolean shuffle = getIntent().getBooleanExtra(EXTRA_SHUFFLE, false);
+            int index = shuffle ? new Random().nextInt(playlist.size())
+                    : Playlist.indexOf(playlist,
+                            String.valueOf(getIntent().getLongExtra(EXTRA_SONG_ID, -1)));
+            LastPlayed.saveList(this, songs, shuffle);
+            controller.setShuffleModeEnabled(shuffle);
             controller.setMediaItems(playlist, Math.max(0, index), 0);
             controller.prepare();
             controller.play();

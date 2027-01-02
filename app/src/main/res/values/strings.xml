@@ -8,6 +8,8 @@
     <string name="various_artists">Various Artists</string>
     <string name="song_name">Song Name</string>
     <string name="artist_name">Artist Name</string>
+    <string name="play">Play</string>
+    <string name="shuffle">Shuffle</string>
     <string name="skip_back">Back 10 seconds</string>
     <string name="skip_forward">Forward 10 seconds</string>
     <string name="loading">Loading</string>

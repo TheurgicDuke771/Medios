@@ -21,9 +21,10 @@ public class SongListFragment extends Fragment implements LoaderManager.LoaderCa
     private static final String ARG_SONGS = "songs";
 
     private MediosCursorAdapter adapter;
+    private View playButtons;
 
     public SongListFragment() {
-        super(R.layout.fragment_list);
+        super(R.layout.fragment_song_list);
     }
 
     /** @param songs {@link MediosEntry#CONTENT_URI}, {@link MediosEntry#songsByArtist} or
@@ -48,10 +49,16 @@ public class SongListFragment extends Fragment implements LoaderManager.LoaderCa
         // The player gets the same songs, so that next and previous stay within this list. It gets
         // the ID of the chosen one, as the position changes if a scan adds songs.
         list.setOnItemClickListener((parent, item, position, id) -> startActivity(
-                new Intent(requireContext(), Player.class)
-                        .setData(getSongs())
-                        .putExtra(Player.EXTRA_SONG_ID, id)));
+                playSongs().putExtra(Player.EXTRA_SONG_ID, id)));
+        playButtons = view.findViewById(R.id.playButtons);
+        view.findViewById(R.id.play).setOnClickListener(button -> startActivity(playSongs()));
+        view.findViewById(R.id.shuffle).setOnClickListener(button -> startActivity(
+                playSongs().putExtra(Player.EXTRA_SHUFFLE, true)));
         LoaderManager.getInstance(this).initLoader(0, null, this);
+    }
+
+    private Intent playSongs() {
+        return new Intent(requireContext(), Player.class).setData(getSongs());
     }
 
     @NonNull
@@ -68,6 +75,7 @@ public class SongListFragment extends Fragment implements LoaderManager.LoaderCa
     @Override
     public void onLoadFinished(@NonNull Loader<Cursor> loader, Cursor songs) {
         adapter.swapCursor(songs);
+        playButtons.setVisibility(adapter.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     @Override

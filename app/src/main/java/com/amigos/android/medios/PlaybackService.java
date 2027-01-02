@@ -229,6 +229,7 @@ public class PlaybackService extends MediaSessionService {
                 return Futures.immediateFailedFuture(
                         new IllegalStateException("Nothing was played yet"));
             }
+            session.getPlayer().setShuffleModeEnabled(LastPlayed.isShuffled(PlaybackService.this));
             return Futures.immediateFuture(new MediaSession.MediaItemsWithStartPosition(
                     toPlayable(last.mediaItems), last.startIndex, last.startPositionMs));
         }
