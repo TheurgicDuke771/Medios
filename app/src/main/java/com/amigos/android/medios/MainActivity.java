@@ -45,6 +45,8 @@ public class MainActivity extends AppCompatActivity {
 
         pager = findViewById(R.id.pager);
         pager.setAdapter(new TabAdapter(this));
+        // Lists miss changes while their page is detached, and would stay empty or outdated
+        pager.setOffscreenPageLimit(TAB_TITLES.length - 1);
         new TabLayoutMediator(findViewById(R.id.tabs), pager,
                 (tab, position) -> tab.setText(TAB_TITLES[position])).attach();
 
