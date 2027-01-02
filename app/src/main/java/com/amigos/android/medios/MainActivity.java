@@ -110,6 +110,9 @@ public class MainActivity extends AppCompatActivity {
         } else if (item.getItemId() == R.id.embyServer) {
             startActivity(new Intent(this, ServerActivity.class));
             return true;
+        } else if (item.getItemId() == R.id.about) {
+            startActivity(new Intent(this, AboutActivity.class));
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }

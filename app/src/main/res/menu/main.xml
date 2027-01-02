@@ -9,4 +9,8 @@
         android:id="@+id/embyServer"
         android:title="@string/emby_server"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/about"
+        android:title="@string/about"
+        app:showAsAction="never" />
 </menu>
