@@ -20,11 +20,12 @@ We also looked at what these can do while planning Medios:
 [Finamp](https://github.com/finamp-app/finamp) (MPL-2.0) and
 [Linthra](https://github.com/TheZupZup/Linthra) (AGPL-3.0).
 
-## Libraries
+## Android and libraries
 
 The full list and the licence texts are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
-- [AndroidX](https://github.com/androidx/androidx), with
+- [Android Open Source Project](https://source.android.com) (AOSP): Android itself, and its
+  [AndroidX](https://github.com/androidx/androidx) libraries, with
   [Media3](https://github.com/androidx/media) for playing music (Apache 2.0)
 - [Material Components for Android](https://github.com/material-components/material-components-android)
   (Apache 2.0)

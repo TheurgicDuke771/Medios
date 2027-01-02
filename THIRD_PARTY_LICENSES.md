@@ -5,7 +5,7 @@ their own licences. See [CREDITS.md](CREDITS.md) for artwork and the projects we
 
 | Library | Licence |
 |---|---|
-| [AndroidX](https://github.com/androidx/androidx), including [Media3](https://github.com/androidx/media) | [Apache 2.0](#apache-license-20) |
+| [AndroidX](https://github.com/androidx/androidx), including [Media3](https://github.com/androidx/media), by the [Android Open Source Project](https://source.android.com) | [Apache 2.0](#apache-license-20) |
 | [Material Components for Android](https://github.com/material-components/material-components-android) | [Apache 2.0](#apache-license-20) |
 | [Material Icons](https://github.com/google/material-design-icons) | [Apache 2.0](#apache-license-20) |
 | [Guava](https://github.com/google/guava) | [Apache 2.0](#apache-license-20) |
