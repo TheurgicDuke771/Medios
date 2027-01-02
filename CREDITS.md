@@ -22,6 +22,8 @@ We also looked at what these can do while planning Medios:
 
 ## Libraries
 
+The full list and the licence texts are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
 - [AndroidX](https://github.com/androidx/androidx), with
   [Media3](https://github.com/androidx/media) for playing music (Apache 2.0)
 - [Material Components for Android](https://github.com/material-components/material-components-android)
